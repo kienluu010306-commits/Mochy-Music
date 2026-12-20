@@ -12,7 +12,7 @@
     <string name="devices_status_controlling">Buradan kontrol ediliyor</string>
     <string name="devices_status_connected_detail">Birbirinizi kontrol edebilirsiniz</string>
     <string name="devices_stay_reachable">Arka planda ulaşılabilir kal</string>
-    <string name="devices_stay_reachable_detail">Mochy kapalıyken bile cihazların senkronize olabilir, akış yapabilir ve kontrol edebilir. Sessiz bir bildirim gösterir.</string>
+    <string name="devices_stay_reachable_detail">UIKIE kapalıyken bile cihazların senkronize olabilir, akış yapabilir ve kontrol edebilir. Sessiz bir bildirim gösterir.</string>
     <string name="devices_in_player_menu">Cihazlarımı oynatıcı menüsünde göster</string>
     <string name="devices_in_player_menu_detail">Onlarda çal, şarkıları orada sıraya koy veya oynatıcının menüsünden kontrol et</string>
     <string name="devices_notification_title">Cihazların bu telefona ulaşabilir</string>

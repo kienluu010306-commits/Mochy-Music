@@ -27,7 +27,7 @@
     <string name="backup_uploading">Uploading… %1$d%%</string>
     <string name="backup_downloading">Downloading… %1$d%%</string>
     <string name="backup_unpacking">Unpacking… %1$d%%</string>
-    <string name="backup_restored">Restored. Mochy is restarting…</string>
+    <string name="backup_restored">Restored. UIKIE is restarting…</string>
     <string name="backup_done_toast">Backed up to %1$s</string>
     <string name="backup_last_failed">The last automatic backup didn\'t go through. %1$s</string>
     <string name="backup_restore_title">Restore a backup</string>

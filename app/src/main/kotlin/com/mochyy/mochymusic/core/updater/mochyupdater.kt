@@ -64,10 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
-import java.net.URL
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.regex.Pattern
@@ -319,7 +316,7 @@ fun UpdateScreen(navController: NavHostController) {
                                                 }
                                             }
                                         } else {
-                                            val urlToDownload = currentStatus.apkUrl ?: "https://github.com/realidkroo/Mochy-Music/releases/download/${currentStatus.version}/mochy.apk"
+                                            val urlToDownload = currentStatus.apkUrl ?: return@AnimatedActionButton
                                             val downloadRequest = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
                                                 .setInputData(workDataOf("apk_url" to urlToDownload, "version" to currentStatus.version, "file_size" to currentStatus.size))
                                                 .addTag("update_download")
@@ -608,223 +605,43 @@ private fun formatGitHubDate(githubDate: String): String = try {
     githubDate
 }
 
-fun isNewerVersion(latestVersion: String, currentVersion: String): Boolean {
-    val latestVersionClean = latestVersion.removePrefix("b").removePrefix("v")
-    val currentVersionClean = currentVersion.removePrefix("b").removePrefix("v")
-
-    val latestParts = latestVersionClean.split(".").map { it.toIntOrNull() ?: 0 }
-    val currentParts = currentVersionClean.split(".").map { it.toIntOrNull() ?: 0 }
-
-    for (i in 0 until maxOf(latestParts.size, currentParts.size)) {
-        val latest = latestParts.getOrElse(i) { 0 }
-        val current = currentParts.getOrElse(i) { 0 }
-        when {
-            latest > current -> return true
-            latest < current -> return false
-        }
-    }
-
-    if (latestVersionClean == currentVersionClean) {
-        val latestIsBeta = latestVersion.startsWith("b")
-        val currentIsBeta = currentVersion.startsWith("b")
-
-        if (currentIsBeta && !latestIsBeta) return true
-    }
-
-    return false
-}
-
 suspend fun checkForUpdate(
     context: Context,
     onSuccess: (tag: String, isAvailable: Boolean, changelog: List<ChangelogSection>, size: String, date: String, description: String?, imageUrl: String?, apkUrl: String?) -> Unit,
     onError: () -> Unit,
 ) {
-    withContext(Dispatchers.IO) {
-        try {
-            val url = URL("https://api.github.com/repos/realidkroo/Mochy-Music/releases")
-            val json = url.openStream().bufferedReader().use { it.readText() }
-            val releases = JSONArray(json)
-
-            val currentVersion = BuildConfig.VERSION_NAME
-            val betaEnabled = getBetaUpdatesSetting(context)
-
-            var isNightlyUpdate = false
-            var nightlyRunObject: JSONObject? = null
-
-            if (betaEnabled) {
-                try {
-                    val nightlyUrl = URL("https://api.github.com/repos/realidkroo/Mochy-Music/actions/workflows/nightly.yml/runs?status=success&per_page=1")
-                    val nightlyJson = nightlyUrl.openStream().bufferedReader().use { it.readText() }
-                    val nightlyData = JSONObject(nightlyJson)
-                    val runs = nightlyData.optJSONArray("workflow_runs")
-                    if (runs != null && runs.length() > 0) {
-                        val firstRun = runs.getJSONObject(0)
-                        val runUpdatedAt = firstRun.getString("updated_at")
-                        val githubFormatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
-                        val runTime = java.time.LocalDateTime.parse(runUpdatedAt, githubFormatter)
-                        val runTimeEpoch = runTime.toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-
-                        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-                        val currentAppInstallTime = packageInfo.lastUpdateTime
-
-                        val sharedPreferences = context.getSharedPreferences("update_settings", Context.MODE_PRIVATE)
-                        if (!BuildConfig.IS_NIGHTLY) {
-                            sharedPreferences.edit().remove("last_installed_nightly_run").apply()
-                        }
-                        val lastInstalledRun = sharedPreferences.getInt("last_installed_nightly_run", -1)
-                        val runNumber = firstRun.getInt("run_number")
-
-                        val isNewer = if (lastInstalledRun != -1) {
-                            runNumber > lastInstalledRun
-                        } else if (!BuildConfig.IS_NIGHTLY) {
-                            true
-                        } else {
-                            runTimeEpoch > (currentAppInstallTime + 300_000)
-                        }
-
-                        if (isNewer) {
-                            isNightlyUpdate = true
-                            nightlyRunObject = firstRun
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e("UpdateCheck", "Error checking nightly updates: ${e.message}", e)
+    val channel = if (getBetaUpdatesSetting(context)) UpdateChannel.Nightly else UpdateChannel.Release
+    val result = getLatestRelease(channel, force = true)
+    withContext(Dispatchers.Main) {
+        result.fold(
+            onSuccess = { release ->
+                if (release != null && isNewerThanInstalled(release.version)) {
+                    val changelog = ChangelogSection(
+                        context.getString(R.string.changelog),
+                        release.body.lineSequence().filter { it.isNotBlank() }.toList(),
+                    )
+                    onSuccess(
+                        release.tag,
+                        true,
+                        listOf(changelog),
+                        String.format("%.1f", release.apkSizeBytes / (1024.0 * 1024.0)),
+                        formatGitHubDate(release.publishedAt),
+                        null,
+                        null,
+                        release.apkUrl,
+                    )
+                } else {
+                    onSuccess(BuildConfig.VERSION_NAME, false, emptyList(), "", "", null, null, null)
                 }
-            }
-
-            if (isNightlyUpdate && nightlyRunObject != null) {
-                val runNumber = nightlyRunObject.getInt("run_number")
-                val runUpdatedAt = nightlyRunObject.getString("updated_at")
-                val displayTag = "nightly-r$runNumber"
-
-                val changelogList = mutableListOf<ChangelogSection>()
-                val headCommit = nightlyRunObject.optJSONObject("head_commit")
-                val commitMessage = headCommit?.optString("message") ?: "New features and bug fixes"
-
-                val subjectLine = commitMessage.lineSequence().firstOrNull { it.isNotBlank() } ?: commitMessage
-                changelogList.add(ChangelogSection(context.getString(R.string.changelog), listOf(subjectLine)))
-
-                val formattedReleaseDate = formatGitHubDate(runUpdatedAt)
-                val apkDownloadUrl = "https://nightly.link/realidkroo/Mochy-Music/workflows/nightly.yml/main/mochy-gms-nightly.zip"
-
-                withContext(Dispatchers.Main) {
-                    onSuccess(displayTag, true, changelogList, "~30", formattedReleaseDate, "Bleeding-edge nightly build from main branch.", null, apkDownloadUrl)
-                }
-                return@withContext
-            }
-
-            var bestStableRelease: JSONObject? = null
-            var bestOverallRelease: JSONObject? = null
-
-            for (i in 0 until releases.length()) {
-                val release = releases.getJSONObject(i)
-                val tagName = release.getString("tag_name")
-                val isBeta = tagName.startsWith("b")
-
-                if (!isBeta) {
-                    if (bestStableRelease == null || isNewerVersion(tagName, bestStableRelease.getString("tag_name"))) {
-                        bestStableRelease = release
-                    }
-                }
-
-                if (bestOverallRelease == null || isNewerVersion(tagName, bestOverallRelease.getString("tag_name"))) {
-                    bestOverallRelease = release
-                }
-            }
-
-            val targetRelease = if (betaEnabled) bestOverallRelease else bestStableRelease
-
-            if (targetRelease != null) {
-                val targetTagName = targetRelease.getString("tag_name")
-                val isNewer = isNewerVersion(targetTagName, currentVersion)
-
-                val currentIsBeta = currentVersion.startsWith("b")
-                val targetIsStable = targetTagName.startsWith("v")
-
-                val currentClean = currentVersion.removePrefix("b").removePrefix("v")
-                val targetClean = targetTagName.removePrefix("b").removePrefix("v")
-                val isDifferentVersion = currentClean != targetClean
-
-                var shouldShow = isNewer
-                if (!shouldShow && !betaEnabled) {
-
-                    if (currentIsBeta && targetIsStable) {
-                        shouldShow = true
-                    } else if (isDifferentVersion && targetIsStable) {
-
-                        shouldShow = true
-                    }
-                }
-
-                if (shouldShow) {
-                    val tagWithPrefix = targetRelease.getString("tag_name")
-                    val displayTag = tagWithPrefix
-
-                    val changelogList = mutableListOf<ChangelogSection>()
-                    var description: String? = null
-                    var imageUrl: String? = null
-                    try {
-                        val changelogUrl =
-                            URL("https://github.com/realidkroo/Mochy-Music/releases/download/$tagWithPrefix/changelog.json")
-                        val changelogJson = changelogUrl.openStream().bufferedReader().use { it.readText() }
-                        val changelogData = JSONObject(changelogJson)
-
-                        description = changelogData.optString("description").takeIf { it.isNotEmpty() }
-                        imageUrl = changelogData.optString("image").takeIf { it.isNotEmpty() }
-
-                        val changelogArray = changelogData.getJSONArray("changelog")
-                        for (j in 0 until changelogArray.length()) {
-                            val sectionObj = changelogArray.getJSONObject(j)
-                            val title = sectionObj.getString("title")
-                            val itemsArray = sectionObj.getJSONArray("items")
-                            val itemsList = mutableListOf<String>()
-                            for (k in 0 until itemsArray.length()) {
-                                itemsList.add(itemsArray.getString(k))
-                            }
-                            changelogList.add(ChangelogSection(title, itemsList))
-                        }
-                    } catch (e: Exception) {
-
-                        val body = targetRelease.optString("body", context.getString(R.string.no_changelog_available))
-                        val fallbackItems = body.split("\n").filter { it.isNotBlank() }
-                        changelogList.add(ChangelogSection(context.getString(R.string.changelog), fallbackItems))
-                    }
-
-                    val publishedAt = targetRelease.getString("published_at")
-                    val formattedReleaseDate = formatGitHubDate(publishedAt)
-                    val assets = targetRelease.getJSONArray("assets")
-
-                    var apkSizeInMB = ""
-                    var apkDownloadUrl = ""
-                    for (j in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(j)
-                        val assetName = asset.getString("name")
-                        if (assetName == "mochy.apk") {
-                            val apkSizeInBytes = asset.getLong("size")
-                            apkSizeInMB = String.format("%.1f", apkSizeInBytes / (1024.0 * 1024.0))
-                            apkDownloadUrl = asset.getString("browser_download_url")
-                            break
-                        }
-                    }
-
-                    if (apkDownloadUrl.isNotEmpty()) {
-                        withContext(Dispatchers.Main) {
-                            onSuccess(displayTag, true, changelogList, apkSizeInMB, formattedReleaseDate, description, imageUrl, apkDownloadUrl)
-                        }
-                        return@withContext
-                    }
-                }
-            }
-
-            withContext(Dispatchers.Main) {
-                onSuccess(currentVersion, false, emptyList(), "", "", null, null, null)
-            }
-        } catch (e: Exception) {
-            Log.e("UpdateCheck", "Error checking for updates: ${e.message}", e)
-            withContext(Dispatchers.Main) { onError() }
-        }
+            },
+            onFailure = { error ->
+                Log.e("UpdateCheck", "Error checking for updates", error)
+                onError()
+            },
+        )
     }
 }
+
 fun String.extractUrls(): List<Pair<IntRange, String>> {
     val urlPattern = Pattern.compile(
         "(?:^|[\\s])((https?://|www\\.|pic\\.)[\\w-]+(\\.[\\w-]+)+([/?].*)?)"

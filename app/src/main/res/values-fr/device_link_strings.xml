@@ -13,7 +13,7 @@
     <string name="devices_status_controlling">Contrôlé depuis ici</string>
     <string name="devices_status_connected_detail">Vous pouvez vous contrôler mutuellement</string>
     <string name="devices_stay_reachable">Rester joignable en arrière-plan</string>
-    <string name="devices_stay_reachable_detail">Vos appareils peuvent synchroniser, diffuser et contrôler même lorsque Mochy est fermé. Affiche une notification discrète.</string>
+    <string name="devices_stay_reachable_detail">Vos appareils peuvent synchroniser, diffuser et contrôler même lorsque UIKIE est fermé. Affiche une notification discrète.</string>
     <string name="devices_in_player_menu">Afficher mes appareils dans le menu du lecteur</string>
     <string name="devices_in_player_menu_detail">Lancez la lecture dessus, mettez des titres en file d\'attente ou contrôlez-les depuis le menu du lecteur</string>
     <string name="devices_notification_title">Vos appareils peuvent joindre ce téléphone</string>

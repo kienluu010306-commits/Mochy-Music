@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -23,8 +24,10 @@ const val ThreadsUrl = "https://www.threads.net/@furfurrfoxx"
 // dev spaces hides the discord row while this is blank
 const val DiscordUrl = "https://discord.gg/NTmqVphbRY"
 
-private const val ReleasesApi =
-    "https://api.github.com/repos/$GithubOwner/$GithubRepo/releases?per_page=20"
+internal const val UpdateGithubOwner = "kienluu010306-commits"
+internal const val UpdateGithubRepo = "Mochy-Music"
+internal const val UpdateReleasesApi = "https://api.github.com/repos/$UpdateGithubOwner/$UpdateGithubRepo/releases"
+internal const val UpdateReleasesUrl = "https://github.com/$UpdateGithubOwner/$UpdateGithubRepo/releases"
 
 data class GithubRelease(
     val title: String,
@@ -54,12 +57,14 @@ data class FullVersion(
     val patch: Int = 0,
     val buildNumber: Int = 0,
     val nightly: Int = 0,
+    val ciBuild: Int = 0,
 ) : Comparable<FullVersion> {
     override fun compareTo(other: FullVersion): Int {
         if (major != other.major) return major.compareTo(other.major)
         if (minor != other.minor) return minor.compareTo(other.minor)
         if (patch != other.patch) return patch.compareTo(other.patch)
         if (nightly != other.nightly) return nightly.compareTo(other.nightly)
+        if (ciBuild > 0 || other.ciBuild > 0) return ciBuild.compareTo(other.ciBuild)
         return buildNumber.compareTo(other.buildNumber)
     }
 
@@ -70,6 +75,8 @@ data class FullVersion(
 private val VersionRegex = Regex("""(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?""")
 private val BuildNumberRegex = Regex("""(?:build#|\(#|#|\()(\d+)\)?""", RegexOption.IGNORE_CASE)
 
+private val CiBuildRegex = Regex("""-build\.(\d+)(?![\d.])""")
+
 fun parseFullVersion(text: String): FullVersion {
     val version = VersionRegex.find(text)?.groupValues
     val buildNumber = BuildNumberRegex.find(text)?.groupValues?.get(1)?.toIntOrNull() ?: 0
@@ -79,6 +86,7 @@ fun parseFullVersion(text: String): FullVersion {
         patch = version?.getOrNull(3)?.toIntOrNull() ?: 0,
         buildNumber = buildNumber,
         nightly = version?.getOrNull(4)?.toIntOrNull() ?: 0,
+        ciBuild = CiBuildRegex.find(text)?.groupValues?.get(1)?.toIntOrNull() ?: 0,
     )
 }
 
@@ -90,70 +98,88 @@ private val FirstReleaseWithThisId = FullVersion(major = 10, minor = 0, patch = 
 /** A release with the version it was parsed to, so it can be compared without parsing again. */
 private class ParsedRelease(val version: FullVersion, val release: GithubRelease)
 
-private val cacheLock = Any()
-private var cachedAt = 0L
-private var cachedResult: Result<List<ParsedRelease>>? = null
-private var inFlight: kotlinx.coroutines.Deferred<Result<List<ParsedRelease>>>? = null
-
 private val updateScope = kotlinx.coroutines.CoroutineScope(
     kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
 )
 
-/** Every published release, asked for once and shared for [CacheTtlMillis] unless [force]d. */
-private suspend fun getReleases(force: Boolean): Result<List<ParsedRelease>> {
-    val deferred = synchronized(cacheLock) {
-        if (!force) {
+private class ReleaseFeed(private val latestOnly: Boolean) {
+    private val cacheLock = Any()
+    private var cachedAt = 0L
+    private var cachedResult: Result<List<ParsedRelease>>? = null
+    private var inFlight: kotlinx.coroutines.Deferred<Result<List<ParsedRelease>>>? = null
+
+    suspend fun get(force: Boolean): Result<List<ParsedRelease>> {
+        val deferred = synchronized(cacheLock) {
             val cached = cachedResult
-            if (cached != null && System.currentTimeMillis() - cachedAt < CacheTtlMillis) {
+            if (!force && cached != null && System.currentTimeMillis() - cachedAt < CacheTtlMillis) {
                 return cached
             }
+            inFlight ?: updateScope.async { fetchReleases(latestOnly) }.also { inFlight = it }
         }
-        inFlight ?: updateScope.async { fetchReleases() }.also { inFlight = it }
-    }
 
-    val result = deferred.await()
-    synchronized(cacheLock) {
-        if (inFlight === deferred) inFlight = null
-        if (result.isSuccess) {
-            cachedResult = result
-            cachedAt = System.currentTimeMillis()
+        val result = deferred.await()
+        synchronized(cacheLock) {
+            if (inFlight === deferred) {
+                inFlight = null
+                if (result.isSuccess) {
+                    cachedResult = result
+                    cachedAt = System.currentTimeMillis()
+                }
+            }
         }
+        return result
     }
-    return result
 }
+
+private val latestFeed = ReleaseFeed(latestOnly = true)
+private val releaseHistory = ReleaseFeed(latestOnly = false)
 
 // release only sees releases; nightly sees the prereleases and the releases, and takes the newest of all
 private fun ParsedRelease.inChannel(channel: UpdateChannel) = channel == UpdateChannel.Nightly || !release.isNightly
 
 /** The newest release on [channel], whatever is installed. */
-suspend fun getLatestRelease(channel: UpdateChannel, force: Boolean = false): Result<GithubRelease?> =
-    getReleases(force).map { list ->
-        list.filter { it.inChannel(channel) && it.version.copy(buildNumber = 0) >= FirstReleaseWithThisId }.maxByOrNull { it.version }?.release
+suspend fun getLatestRelease(channel: UpdateChannel, force: Boolean = false): Result<GithubRelease?> {
+    if (channel == UpdateChannel.Release) {
+        val latest = latestFeed.get(force)
+        if (latest.isFailure) return latest.map { null }
+        latest.getOrNull()?.firstOrNull()?.release?.let { return Result.success(it) }
     }
+    return releaseHistory.get(force).map { list ->
+        list.filter { it.inChannel(channel) }.maxByOrNull { it.version }?.release
+    }
+}
 
 // what downgrade to offers or null when there's none, on release the newest release before the installed version where an older build of the same version doesn't count, on nightly the nightly before this one, and a nightly never steps down to a release since that can break the library
 suspend fun getPreviousRelease(channel: UpdateChannel, force: Boolean = false): Result<GithubRelease?> {
     val installed = parseFullVersion(BuildConfig.VERSION_NAME).copy(buildNumber = 0)
-    return getReleases(force).map { list ->
+    return releaseHistory.get(force).map { list ->
         when {
             channel == UpdateChannel.Release && installedIsNightly -> null
-            channel == UpdateChannel.Release -> list.filter { !it.release.isNightly && it.version.copy(buildNumber = 0) < installed }
+            channel == UpdateChannel.Release -> list.filter { !it.release.isNightly && it.version.copy(buildNumber = 0, ciBuild = 0) < installed }
             !installedIsNightly -> null
-            else -> list.filter { it.release.isNightly && it.version.copy(buildNumber = 0) < installed }
+            else -> list.filter { it.release.isNightly && it.version.copy(buildNumber = 0, ciBuild = 0) < installed }
         }?.maxByOrNull { it.version }?.release
     }
 }
 
-private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(Dispatchers.IO) {
+private suspend fun fetchReleases(latestOnly: Boolean): Result<List<ParsedRelease>> = withContext(Dispatchers.IO) {
     runCatching {
-        val connection = (URL(ReleasesApi).openConnection() as HttpURLConnection).apply {
+        val endpoint = if (latestOnly) "$UpdateReleasesApi/latest" else "$UpdateReleasesApi?per_page=20"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             connectTimeout = 12_000
             readTimeout = 12_000
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "mochy-android")
         }
-        val json = connection.inputStream.bufferedReader().use { it.readText() }
-        val releases = JSONArray(json)
+        val releases = try {
+            if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND && latestOnly) {
+                return@runCatching emptyList()
+            }
+            val json = connection.inputStream.bufferedReader().use { it.readText() }
+            if (latestOnly) JSONArray().put(JSONObject(json)) else JSONArray(json)
+        } finally {
+            connection.disconnect()
+        }
         val appArch = runCatching { BuildConfig.ARCHITECTURE }.getOrDefault("universal")
 
         buildList {
@@ -163,12 +189,20 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
 
                 val tag = release.optString("tag_name").orEmpty()
                 val title = release.optString("name").orEmpty().ifBlank { tag }
-                val fullVer = parseFullVersion("$title $tag")
+                val tagVersion = parseFullVersion(tag)
+                val fullVer = if (tagVersion.ciBuild > 0) tagVersion else parseFullVersion("$title $tag")
+                val ciRelease = fullVer.ciBuild > 0
+                if (ciRelease && BuildConfig.BUILD_TYPE != "debug") continue
+                if (latestOnly && release.optBoolean("prerelease", false)) continue
 
                 if (fullVer.major == 0 && fullVer.minor == 0 && fullVer.patch == 0) continue
                 if (fullVer.copy(buildNumber = 0) < FirstReleaseWithThisId) continue
 
-                val displayVersion = if (fullVer.buildNumber > 0) "${fullVer.name} (${fullVer.buildNumber})" else fullVer.name
+                val displayVersion = when {
+                    ciRelease -> "${fullVer.name}-build.${fullVer.ciBuild}"
+                    fullVer.buildNumber > 0 -> "${fullVer.name} (${fullVer.buildNumber})"
+                    else -> fullVer.name
+                }
 
                 val assets = release.optJSONArray("assets")
                 var selectedUrl: String? = null
@@ -188,7 +222,11 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
                         val asset = assets.getJSONObject(a)
                         val name = asset.optString("name").orEmpty()
                         if (!name.endsWith(".apk", ignoreCase = true)) continue
-                        val url = asset.optString("browser_download_url").orEmpty()
+                        if (ciRelease && name != "app-universal-foss-debug.apk") continue
+                        if (BuildConfig.BUILD_TYPE == "debug" && name.endsWith("-release.apk")) continue
+                        if (BuildConfig.BUILD_TYPE != "debug" && name.endsWith("-debug.apk")) continue
+                        val url = asset.optString("browser_download_url")
+                        if (!ApkVerifier.isAllowedUpdateUrl(url)) continue
                         val size = asset.optLong("size", 0L)
 
                         if (appArch.isNotBlank() && appArch != "universal" && name.contains(appArch, ignoreCase = true)) {
@@ -207,7 +245,7 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
                     }
                 }
 
-                val apkUrl = selectedUrl ?: universalUrl ?: fallbackUrl
+                val apkUrl = selectedUrl ?: universalUrl ?: fallbackUrl ?: continue
                 val apkName = selectedName ?: universalName ?: fallbackName
                 val apkSize = when {
                     selectedUrl != null -> selectedSize
@@ -223,7 +261,7 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
                             tag = tag,
                             version = displayVersion,
                             body = release.optString("body").orEmpty(),
-                            htmlUrl = release.optString("html_url").orEmpty().ifBlank { "$GithubRepoUrl/releases" },
+                            htmlUrl = release.optString("html_url").orEmpty().ifBlank { UpdateReleasesUrl },
                             apkUrl = apkUrl,
                             apkName = apkName,
                             apkSizeBytes = apkSize,
@@ -239,7 +277,7 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
 
 fun isNewerThanInstalled(candidateVersionText: String): Boolean {
     val candidate = parseFullVersion(candidateVersionText)
-    val installed = parseFullVersion(BuildConfig.VERSION_NAME)
+    val installed = parseFullVersion(BuildConfig.VERSION_NAME).copy(ciBuild = BuildConfig.UPDATE_BUILD_RUN)
     return candidate > installed
 }
 
@@ -317,7 +355,8 @@ fun isDownloaded(context: Context, release: GithubRelease): Boolean {
 // the apk has to say it's this release itself, or the installer says it's already installed and nothing changes
 private fun isApkOf(context: Context, apk: File, release: GithubRelease): Boolean {
     val inside = ApkVerifier.archiveVersionName(context, apk) ?: return false
-    return parseFullVersion(inside).copy(buildNumber = 0) == parseFullVersion("${release.title} ${release.tag}").copy(buildNumber = 0)
+    return parseFullVersion(inside).copy(buildNumber = 0, ciBuild = 0) ==
+        parseFullVersion(release.version).copy(buildNumber = 0, ciBuild = 0)
 }
 
 fun canInstallPackages(context: Context): Boolean =

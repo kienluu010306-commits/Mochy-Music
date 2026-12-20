@@ -33,6 +33,6 @@
     <string name="import_notice_many_failed">Не удалось синхронизировать заново %1$s</string>
     <string name="import_notice_preview_failed">Не удалось открыть предпросмотр CSV-файла</string>
     <string name="media_info_copied">%1$s скопировано</string>
-    <string name="update_notice_available">Вышел Mochy %1$s</string>
+    <string name="update_notice_available">Вышел UIKIE %1$s</string>
     <string name="update_notice_details">Нажмите, чтобы узнать, что нового.</string>
 </resources>

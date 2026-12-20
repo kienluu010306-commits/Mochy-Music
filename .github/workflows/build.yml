@@ -18,6 +18,8 @@ jobs:
   build_debug:
     name: Build Universal FOSS Debug
     runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.release_metadata.outputs.tag }}
     if: github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@v6
@@ -37,6 +39,26 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Prepare release metadata and restore the debug keystore
+        id: release_metadata
+        if: github.repository == 'kienluu010306-commits/Mochy-Music' && github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -z "$DEBUG_KEYSTORE_BASE64" ]]; then
+            echo "::warning::DEBUG_KEYSTORE_BASE64 is missing. Building the CI artifact only."
+            exit 0
+          fi
+          version=$(sed -nE 's/^[[:space:]]*versionName = "([0-9]+\.[0-9]+\.[0-9]+)([[:space:]][^"]*)?"[[:space:]]*$/\1/p' app/build.gradle.kts)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Could not determine the release version from app/build.gradle.kts."
+            exit 1
+          fi
+          mkdir -p ~/.android
+          umask 077
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          echo "tag=v$version-build.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
       - name: Generate debug.keystore if not exists
         run: |
           mkdir -p ~/.android
@@ -54,6 +76,7 @@ jobs:
 
       - name: Build Debug APK
         env:
+          RELEASE_TAG: ${{ steps.release_metadata.outputs.tag }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
           # what makes these the official builds the module store answers; forks' runs never get it
@@ -64,7 +87,11 @@ jobs:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
         run: |
-          ./gradlew assembleUniversalFossDebug --no-configuration-cache --console=plain --warning-mode summary
+          update_args=()
+          if [[ -n "$RELEASE_TAG" ]]; then
+            update_args+=("-PmochyUpdateBuildRun=$GITHUB_RUN_NUMBER")
+          fi
+          ./gradlew assembleUniversalFossDebug --no-configuration-cache --console=plain --warning-mode summary "${update_args[@]}"
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v6
@@ -73,3 +100,45 @@ jobs:
           path: app/build/outputs/apk/universalFoss/debug/*.apk
           # a debug apk is only for trying the build, after a week it's just eating actions storage
           retention-days: 7
+
+  publish_debug_release:
+    name: Publish Universal FOSS Debug release
+    needs: build_debug
+    if: needs.build_debug.outputs.release_tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: mochy-debug-release
+      cancel-in-progress: false
+    steps:
+      - name: Check for a newer published build
+        id: publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '
+            .[] | select(.draft == false and .prerelease == false) | .tag_name
+            | select(test("^v[0-9]+[.][0-9]+[.][0-9]+-build[.][0-9]+$"))
+            | split(".") | last | tonumber' | sort -n | tail -n 1)
+          if (( GITHUB_RUN_NUMBER >= ${newest:-0} )); then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v6
+        if: steps.publish.outputs.ready == 'true'
+        with:
+          name: app-universal-foss-debug
+          path: release
+
+      - uses: softprops/action-gh-release@v2
+        if: steps.publish.outputs.ready == 'true'
+        with:
+          tag_name: ${{ needs.build_debug.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          files: release/app-universal-foss-debug.apk
+          fail_on_unmatched_files: true
+          make_latest: 'true'
+          generate_release_notes: true
+          body: UIKIE is a fork of [Mochy Music by realidkroo](https://github.com/realidkroo/mochy-music).

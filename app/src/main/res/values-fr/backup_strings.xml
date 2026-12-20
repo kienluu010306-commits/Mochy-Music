@@ -27,7 +27,7 @@
     <string name="backup_uploading">Envoi… %1$d%%</string>
     <string name="backup_downloading">Téléchargement… %1$d%%</string>
     <string name="backup_unpacking">Décompression… %1$d%%</string>
-    <string name="backup_restored">Restaurée. Mochy redémarre…</string>
+    <string name="backup_restored">Restaurée. UIKIE redémarre…</string>
     <string name="backup_done_toast">Sauvegardé sur %1$s</string>
     <string name="backup_last_failed">La dernière sauvegarde automatique a échoué. %1$s</string>
     <string name="backup_restore_title">Restaurer une sauvegarde</string>

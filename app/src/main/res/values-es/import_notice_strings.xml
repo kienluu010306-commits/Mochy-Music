@@ -29,6 +29,6 @@
     <string name="import_notice_many_failed">No se pudo volver a sincronizar %1$s</string>
     <string name="import_notice_preview_failed">No se pudo previsualizar el archivo CSV</string>
     <string name="media_info_copied">%1$s copiado</string>
-    <string name="update_notice_available">Ya salió Mochy %1$s</string>
+    <string name="update_notice_available">Ya salió UIKIE %1$s</string>
     <string name="update_notice_details">Toca para ver las novedades.</string>
 </resources>

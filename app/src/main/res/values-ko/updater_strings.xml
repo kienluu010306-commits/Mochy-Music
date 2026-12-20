@@ -20,7 +20,7 @@
     <string name="installing_system_update">시스템 업데이트\n설치 중…</string>
     <string name="making_update_ready">업데이트를 준비하는 중이에요. 잠시 걸릴 수 있어요</string>
     <string name="your_app_getting_better">앱이 더 나아지고 있어요…</string>
-    <string name="update_includes_features">이번 업데이트에는 앱을 더욱 유용하게 만드는 새로운 기능과 mochy-music %1$s의 최신 변경 사항이 포함되어 있어요. %2$s에서 자세히 알아보세요.</string>
+    <string name="update_includes_features">이번 업데이트에는 앱을 더욱 유용하게 만드는 새로운 기능과 UIKIE-music %1$s의 최신 변경 사항이 포함되어 있어요. %2$s에서 자세히 알아보세요.</string>
     <string name="whats_new">새로운 기능</string>
     <string name="update_available">업데이트</string>
     <string name="checking_for_updates">업데이트 확인 중…</string>
@@ -35,7 +35,7 @@
     <string name="mobile_network_warning">모바일 네트워크 또는 로밍 중에 업데이트를 다운로드하면 추가 요금이 발생할 수 있어요.</string>
     <string name="update_size">업데이트 크기: %1$s MB</string>
     <string name="check_internet_connection">인터넷 연결을 확인하고 다시 시도하세요.</string>
-    <string name="mochy_music_version">mochy MUSIC 버전 %1$s</string>
+    <string name="mochy_music_version">UIKIE 버전 %1$s</string>
     <string name="last_checked">마지막 확인: %1$s</string>
     <string name="install">설치</string>
     <string name="check_for_update">업데이트 확인</string>
@@ -51,7 +51,7 @@
     <string name="update_notifications_subtitle">새 업데이트를 찾으면 알림 표시</string>
     <string name="settings_check_updates_title">업데이트 확인</string>
     <string name="later">나중에</string>
-    <string name="mochy_music_title">mochy MUSIC</string>
+    <string name="mochy_music_title">UIKIE</string>
     <string name="developer_section">개발자</string>
     <string name="collaborator_section">협력자</string>
     <string name="app_info_section">앱 정보</string>

@@ -1,5 +1,7 @@
 A Material 3 YouTube Music client for Android
 
+UIKIE is derived from realidkroo?s Mochy Music (https://github.com/realidkroo/mochy-music).
+
 <br><b>Features:</b>
 
 - Play songs from YT/YT Music without ads

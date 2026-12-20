@@ -12,7 +12,7 @@
     <string name="onb_selected">Sélectionné</string>
 
     <!-- welcome -->
-    <string name="onb_welcome_title">Bienvenue sur\nmochy !</string>
+    <string name="onb_welcome_title">Bienvenue sur\nUIKIE !</string>
     <string name="onb_welcome_subtitle">Une autre façon d\'écouter et de\nposséder votre musique.</string>
 
     <!-- photo cropper -->
@@ -121,7 +121,7 @@
 
     <!-- hello / done -->
     <string name="onb_hello">Bonjour !</string>
-    <string name="onb_welcome_to_mochy">bienvenue sur mochy !</string>
+    <string name="onb_welcome_to_mochy">bienvenue sur UIKIE !</string>
     <string name="onb_all_good">Vous voilà prêt</string>
 
     <!-- blur warning -->

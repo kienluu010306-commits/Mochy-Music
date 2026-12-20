@@ -1,3 +1,7 @@
+# UIKIE
+
+UIKIE started as a fork of [Mochy Music](https://github.com/realidkroo/mochy-music) by realidkroo.
+
 <img width="1799" height="927" alt="Frame 420" src="https://github.com/user-attachments/assets/27c15815-ac02-4785-99b8-9dc9d7ffd4a2" />
 
 <div align="center">
@@ -243,6 +247,8 @@ Forks are welcome, that's what open source is for! Just two asks:
 ---
 
 ## These incredible project helped mochy a lot! check them out too :3
+
+- [Mochy Music](https://github.com/realidkroo/mochy-music) by realidkroo ? the original project behind UIKIE.
 
 - **ViviMusic** by [vivizzz007Z](https://github.com/vivizzz007Z) )[Their repo](https://github.com/vivizzz007/vivi-music)) -- For the base app. This app is a fork from this project.
 - **Metrolist** by [Mostafa Alagamy](https://github.com/mostafaalagamy) ([Repository](https://github.com/mostafaalagamy/Metrolist)) -- For the base framework.

@@ -12,7 +12,7 @@
     <string name="devices_status_controlling">正在从这里控制它</string>
     <string name="devices_status_connected_detail">可以互相控制</string>
     <string name="devices_stay_reachable">在后台保持可达</string>
-    <string name="devices_stay_reachable_detail">即使 Mochy 已关闭，你的设备仍可同步、串流与控制。会显示一条安静的通知。</string>
+    <string name="devices_stay_reachable_detail">即使 UIKIE 已关闭，你的设备仍可同步、串流与控制。会显示一条安静的通知。</string>
     <string name="devices_in_player_menu">在播放器菜单中显示我的设备</string>
     <string name="devices_in_player_menu_detail">可在上面播放、排歌，或从播放器菜单控制它们</string>
     <string name="devices_notification_title">你的设备可以访问这部手机</string>

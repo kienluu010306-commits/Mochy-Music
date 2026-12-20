@@ -349,7 +349,7 @@
     <string name="wrapped_total_artists_subtitle">فنانون فريدون</string>
     <string name="wrapped_total_songs_title">انت استمعت إلى</string>
     <string name="wrapped_total_songs_subtitle">أغاني فريدة</string>
-    <string name="wrapped_intro_title">mochy</string>
+    <string name="wrapped_intro_title">UIKIE</string>
     <string name="wrapped_intro_subtitle">حان الوقت لمعرفة ما كنت تستمع إليه</string>
     <string name="wrapped_intro_button">هيا بنا!</string>
     <string name="wrapped_end_thanks">شكرًا لاستماعكم مع متروليست !</string>
@@ -398,7 +398,7 @@
     <string name="progress_percent">التقدم %s%%</string>
     <string name="listening_to_mochy">الاستماع إلى متروليست</string>
     <string name="listen_on_youtube_music">استمع عبر يوتيوب ميوزك</string>
-    <string name="visit_mochy">قم بزيارة mochy</string>
+    <string name="visit_mochy">قم بزيارة UIKIE</string>
     <string name="open">فتح</string>
     <string name="failed_to_create_image">فشل إنشاء الصورة: %s</string>
     <string name="copied_title">العنوان منسوخ</string>
@@ -417,7 +417,7 @@
     <string name="next">التالي</string>
     <string name="like">اعجاب</string>
     <string name="not_playing">لا يتم تشغيل أي أغنية</string>
-    <string name="tap_to_play">اضغط لفتح mochy</string>
+    <string name="tap_to_play">اضغط لفتح UIKIE</string>
     <string name="widget_description">أداة تشغيل الموسيقى مع عناصر تحكم التشغيل</string>
     <string name="queue_widget_description">مشغل موسيقى مع معاينة قائمة التشغيل</string>
     <string name="turntable_widget_description">أداة موسيقى دائرية تحتوي على أزرار التشغيل والإعجاب</string>
@@ -564,7 +564,7 @@
     <string name="crash_description">حدث خطأ غير متوقع يرجى مشاركة تقرير العطل لمساعدتنا في حل المشكلة.</string>
     <string name="crash_share_logs">مشاركة السجلات</string>
     <string name="crash_share_title">مشاركة تقرير التعطل</string>
-    <string name="crash_report_subject">تقرير تعطل تطبيق mochy</string>
+    <string name="crash_report_subject">تقرير تعطل تطبيق UIKIE</string>
     <string name="crash_close">إغلاق</string>
     <string name="crash_no_log">لا يوجد سجل أعطال متاح</string>
     <string name="palette_dynamic">ديناميكي</string>
@@ -610,7 +610,7 @@
     <string name="delete_from_history">حذف من السجل</string>
     <string name="re_listen">إعادة الاستماع</string>
     <string name="hold_to_recognize">اضغط مطولاً على أيقونة البحث للتعرف على الموسيقى</string>
-    <string name="play_on_app">تشغيل على mochy</string>
+    <string name="play_on_app">تشغيل على UIKIE</string>
     <string name="recognized_track">المسار المعروف</string>
     <string name="map_csv_columns">تعيين خانات CSV</string>
     <string name="first_row_is_header">الصف الأول هو عنوان</string>

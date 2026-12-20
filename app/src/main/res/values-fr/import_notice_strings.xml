@@ -25,6 +25,6 @@
     <string name="import_notice_many_failed">Impossible de resynchroniser %1$s</string>
     <string name="import_notice_preview_failed">Impossible de prévisualiser le fichier CSV</string>
     <string name="media_info_copied">%1$s copié</string>
-    <string name="update_notice_available">Mochy %1$s est disponible</string>
+    <string name="update_notice_available">UIKIE %1$s est disponible</string>
     <string name="update_notice_details">Appuyez pour voir les nouveautés.</string>
 </resources>

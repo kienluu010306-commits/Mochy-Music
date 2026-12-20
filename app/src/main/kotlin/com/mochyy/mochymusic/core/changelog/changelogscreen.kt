@@ -79,7 +79,10 @@ import coil3.compose.AsyncImage
 import com.mochyy.mochymusic.BuildConfig
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.core.updater.UpdateReleasesApi
+import com.mochyy.mochymusic.core.updater.UpdateReleasesUrl
 import com.mochyy.mochymusic.core.updater.extractUrls
+import com.mochyy.mochymusic.core.updater.parseFullVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,7 +100,8 @@ import java.util.Locale
 fun ChangelogScreen(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
-    versionTag: String = "v${BuildConfig.VERSION_NAME}"
+    versionTag: String = "v${parseFullVersion(BuildConfig.VERSION_NAME).name}" +
+        if (BuildConfig.UPDATE_BUILD_RUN > 0) "-build.${BuildConfig.UPDATE_BUILD_RUN}" else ""
 ) {
     val context = LocalContext.current
     var changelogSections by remember { mutableStateOf<List<ChangelogSection>>(emptyList()) }
@@ -139,7 +143,7 @@ fun ChangelogScreen(
                         showingCached = true
                     }
                 } else {
-                    val changelogUrl = URL("https://github.com/realidkroo/Mochy-Music/releases/download/$tag/changelog.json")
+                    val changelogUrl = URL("$UpdateReleasesUrl/download/$tag/changelog.json")
                     val connection = changelogUrl.openConnection() as HttpURLConnection
                     connection.setRequestProperty("User-Agent", "Mochy-Changelog-App")
                     connection.setRequestProperty("Accept", "application/json")
@@ -193,8 +197,25 @@ fun ChangelogScreen(
                             showingCached = false
                         }
                     } else {
-                        Log.e("ChangelogScreen", "HTTP Error ${connection.responseCode} for $tag")
-                        withContext(Dispatchers.Main) { hasError = true; isLoading = false }
+                        val releaseConnection = URL("$UpdateReleasesApi/tags/$tag").openConnection() as HttpURLConnection
+                        val body = try {
+                            releaseConnection.connectTimeout = 12_000
+                            releaseConnection.readTimeout = 12_000
+                            releaseConnection.setRequestProperty("Accept", "application/vnd.github+json")
+                            releaseConnection.setRequestProperty("User-Agent", "Mochy-Changelog-App")
+                            releaseConnection.inputStream.bufferedReader().use { JSONObject(it.readText()).optString("body") }
+                        } finally {
+                            releaseConnection.disconnect()
+                        }
+                        val sections = listOf(ChangelogSection("", body.lines().filter { it.isNotBlank() }))
+                        withContext(Dispatchers.Main) {
+                            changelogSections = sections
+                            updateImage = null
+                            updateDescription = null
+                            updateWarning = null
+                            showingCached = false
+                            isLoading = false
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -212,7 +233,7 @@ fun ChangelogScreen(
         isFetchingOldReleases = true
         coroutineScope.launch(Dispatchers.IO) {
             try {
-                val releasesUrl = URL("https://api.github.com/repos/realidkroo/Mochy-Music/releases")
+                val releasesUrl = URL("$UpdateReleasesApi?per_page=20")
                 val connection = releasesUrl.openConnection() as HttpURLConnection
                 connection.setRequestProperty("User-Agent", "Mochy-Changelog-App")
                 connection.setRequestProperty("Accept", "application/vnd.github+json")
@@ -244,7 +265,7 @@ fun ChangelogScreen(
                         }
                     }
 
-                    if (changelogUrl != null) {
+                    if (changelogUrl != null || obj.optString("body").isNotBlank()) {
                         list.add(ReleaseMetadata(tagName, name, formattedDate, null))
                     }
                 }

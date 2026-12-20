@@ -12,7 +12,7 @@
     <string name="onb_selected">已选择</string>
 
     <!-- welcome -->
-    <string name="onb_welcome_title">欢迎来到\nmochy！</string>
+    <string name="onb_welcome_title">欢迎来到\nUIKIE！</string>
     <string name="onb_welcome_subtitle">以不一样的方式\n聆听并拥有你的音乐。</string>
 
     <!-- photo cropper -->
@@ -121,7 +121,7 @@
 
     <!-- hello / done -->
     <string name="onb_hello">你好！</string>
-    <string name="onb_welcome_to_mochy">欢迎来到 mochy！</string>
+    <string name="onb_welcome_to_mochy">欢迎来到 UIKIE！</string>
     <string name="onb_all_good">一切就绪</string>
 
     <!-- blur warning -->

@@ -2,8 +2,8 @@
 <resources>
     <!-- About Sheet -->
     <string name="about_app">关于应用</string>
-    <string name="about_mochy_music_version">Mochy Music | %1$s</string>
-    <string name="about_app_description">Mochy Music 是一款音乐应用，\n但有点酷。</string>
+    <string name="about_mochy_music_version">UIKIE | %1$s</string>
+    <string name="about_app_description">UIKIE 是一款音乐应用，\n但有点酷。</string>
     <string name="about_actions">操作</string>
     <string name="about_support_me">请支持我 :3 \u2192</string>
     <string name="about_github">Mochy Music GitHub \u2192</string>
@@ -36,7 +36,7 @@
     <string name="update_status_failed">无法检查更新</string>
     <string name="update_status_offline">离线？</string>
     <string name="update_action_try_again">重试</string>
-    <string name="update_install_permission_error">请允许 Mochy“安装未知应用”，然后再次点按“在此安装”。</string>
+    <string name="update_install_permission_error">请允许 UIKIE“安装未知应用”，然后再次点按“在此安装”。</string>
     <string name="update_back_desc">返回</string>
     <string name="update_changelog">更新日志</string>
     <string name="update_to_be_installed">待安装 -</string>

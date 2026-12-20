@@ -238,7 +238,7 @@ internal fun IdCardBack(
                 }
             }
             MarqueeStrip(
-                text = "MOCHY",
+                text = stringResource(R.string.app_name),
                 color = Color(0xFF6B6B6B),
                 background = Color(0xFF222222),
                 modifier = Modifier

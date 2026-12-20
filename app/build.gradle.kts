@@ -1,3 +1,4 @@
+// UIKIE builds on the Mochy Music project by realidkroo (https://github.com/realidkroo/mochy-music).
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import com.android.build.api.dsl.ApplicationExtension
 import java.util.Properties
@@ -140,6 +141,8 @@ extensions.configure<ApplicationExtension> {
 //add nightly build label support
         val isNightly = project.hasProperty("nightly") && project.property("nightly") == "true"
         buildConfigField("Boolean", "IS_NIGHTLY", isNightly.toString())
+        val updateBuildRun = providers.gradleProperty("mochyUpdateBuildRun").orNull?.toIntOrNull() ?: 0
+        buildConfigField("int", "UPDATE_BUILD_RUN", updateBuildRun.toString())
 
         // when this build's code was made, its commit and not the wall clock so it only changes with the code, the developer space counts issues, commits and releases since then
         val buildTimeMillis = runCatching {

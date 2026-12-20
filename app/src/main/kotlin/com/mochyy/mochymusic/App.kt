@@ -1,4 +1,5 @@
 // App.kt
+// UIKIE continues realidkroo?s Mochy Music: https://github.com/realidkroo/mochy-music
 
 package com.mochyy.mochymusic
 

@@ -2,8 +2,8 @@
 <resources>
     <!-- About Sheet -->
     <string name="about_app">About app</string>
-    <string name="about_mochy_music_version">Mochy Music | %1$s</string>
-    <string name="about_app_description">Mochy Music is a music app but\nkinda cool.</string>
+    <string name="about_mochy_music_version">UIKIE | %1$s</string>
+    <string name="about_app_description">UIKIE is a music app but\nkinda cool.</string>
     <string name="about_actions">Actions</string>
     <string name="about_support_me">Support me please :3 \u2192</string>
     <string name="about_github">Mochy Music github \u2192</string>
@@ -36,7 +36,7 @@
     <string name="update_status_failed">Couldn\'t check for updates</string>
     <string name="update_status_offline">Offline?</string>
     <string name="update_action_try_again">TRY AGAIN</string>
-    <string name="update_install_permission_error">Allow \"Install unknown apps\" for mochy, then tap Install here again.</string>
+    <string name="update_install_permission_error">Allow \"Install unknown apps\" for UIKIE, then tap Install here again.</string>
     <string name="update_back_desc">Back</string>
     <string name="update_changelog">Changelog</string>
     <string name="update_to_be_installed">To Be Installed -</string>
@@ -147,4 +147,5 @@
         <item quantity="one">Removed %1$d duplicate from %2$s</item>
         <item quantity="other">Removed %1$d duplicates from %2$s</item>
     </plurals>
+    <string name="about_uikie_upstream_credit">Based on Mochy Music by realidkroo</string>
 </resources>

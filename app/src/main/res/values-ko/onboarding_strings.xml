@@ -9,7 +9,7 @@
     <string name="onb_skip">건너뛰기</string>
     <string name="onb_stop">중지</string>
     <string name="onb_selected">선택됨</string>
-    <string name="onb_welcome_title">Mochy에 오신 것을\n환영해요!</string>
+    <string name="onb_welcome_title">UIKIE에 오신 것을\n환영해요!</string>
     <string name="onb_welcome_subtitle">음악을 듣고 소장하는\n색다른 방법.</string>
     <string name="onb_adjust_photo">프로필 사진 조정</string>
     <string name="onb_select_new_image">새 이미지 선택</string>
@@ -84,7 +84,7 @@
     <string name="onb_card_id_of">프로필 카드</string>
     <string name="onb_card_of_name">%1$s의 카드</string>
     <string name="onb_hello">안녕하세요!</string>
-    <string name="onb_welcome_to_mochy">Mochy에 오신 것을 환영해요!</string>
+    <string name="onb_welcome_to_mochy">UIKIE에 오신 것을 환영해요!</string>
     <string name="onb_all_good">이제 시작할 수 있어요</string>
     <string name="onb_warning">경고</string>
     <string name="onb_blur_warning_body">이 휴대전화는 흐림 효과를 원활하게 처리하기 어려울 수 있어요. 흐림 효과를 끌까요? 설정에서 언제든 변경할 수 있어요.</string>

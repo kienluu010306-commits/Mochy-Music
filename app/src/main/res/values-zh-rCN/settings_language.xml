@@ -198,7 +198,7 @@
     <string name="settings_floating_lyrics">悬浮歌词</string>
     <string name="settings_notification_lyrics">通知中的歌词</string>
     <string name="settings_island_lyrics">灵动岛上的歌词</string>
-    <string name="settings_island_lyrics_permission">为 Mochy 开启实时更新，以便在灵动岛上显示歌词</string>
+    <string name="settings_island_lyrics_permission">为 UIKIE 开启实时更新，以便在灵动岛上显示歌词</string>
     <string name="island_lyrics_channel">灵动岛上的歌词</string>
     <string name="island_lyrics_song">%1$s · %2$s</string>
     <string name="settings_section_recommendations">推荐</string>

@@ -311,5 +311,5 @@ jobs:
           else
             extra_args=()
             [ -n "$TARGET" ] && extra_args+=(--target "$TARGET")
-            gh release create "$TAG" out/* --draft "${extra_args[@]}" --title "Mochy $VERSION" --notes "Mochy $VERSION" -R "$GITHUB_REPOSITORY"
+            gh release create "$TAG" out/* --draft "${extra_args[@]}" --title "Mochy $VERSION" --notes "$(printf '%s\n\n%s' "Mochy $VERSION" 'UIKIE is based on [Mochy Music](https://github.com/realidkroo/mochy-music), originally created by realidkroo.')" -R "$GITHUB_REPOSITORY"
           fi

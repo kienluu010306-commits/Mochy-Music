@@ -27,7 +27,7 @@
     <string name="backup_uploading">Выгрузка… %1$d%%</string>
     <string name="backup_downloading">Скачивание… %1$d%%</string>
     <string name="backup_unpacking">Распаковка… %1$d%%</string>
-    <string name="backup_restored">Восстановлено. Mochy перезапускается…</string>
+    <string name="backup_restored">Восстановлено. UIKIE перезапускается…</string>
     <string name="backup_done_toast">Сохранено в %1$s</string>
     <string name="backup_last_failed">Последнее автокопирование не удалось. %1$s</string>
     <string name="backup_restore_title">Восстановить из копии</string>

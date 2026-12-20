@@ -3,7 +3,7 @@
     <!-- the tv app -->
     <string name="tv_hii">嗨！</string>
     <string name="tv_tap_anything">按任意按键继续</string>
-    <string name="tv_welcome">欢迎\n使用 Mochy Music</string>
+    <string name="tv_welcome">欢迎\n使用 UIKIE</string>
     <string name="tv_lets_sync">与你的手机同步</string>
     <string name="tv_skip_phone">不连接手机，直接使用 Mochy</string>
     <string name="tv_whats_your_name">我们该怎么称呼你？</string>
@@ -106,7 +106,7 @@
     <string name="tv_link_channel">电视关联</string>
 
     <!-- the tv's mochy page -->
-    <string name="tv_mochy">Mochy</string>
+    <string name="tv_mochy">@string/app_name</string>
     <string name="tv_mochy_version">版本 %1$s</string>
     <string name="tv_mochy_link_phone">关联手机，把你的媒体库带过来</string>
     <string name="tv_mochy_phone_control">手机可以控制这台电视</string>

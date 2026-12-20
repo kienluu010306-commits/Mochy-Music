@@ -196,7 +196,7 @@
     <string name="settings_floating_lyrics">Letras flotantes</string>
     <string name="settings_notification_lyrics">Letras en la notificación</string>
     <string name="settings_island_lyrics">Letras en la isla</string>
-    <string name="settings_island_lyrics_permission">Activa las actualizaciones en vivo para Mochy y así mostrar las letras en la isla</string>
+    <string name="settings_island_lyrics_permission">Activa las actualizaciones en vivo para UIKIE y así mostrar las letras en la isla</string>
     <string name="island_lyrics_channel">Letras en la isla</string>
     <string name="settings_section_recommendations">Recomendaciones</string>
     <string name="settings_hide_ai_music">Ocultar música de IA</string>
@@ -226,6 +226,6 @@
     <string name="settings_view_label">Vista</string>
     <string name="settings_view_grid">Vista de cuadrícula</string>
     <string name="settings_view_list">Vista de lista</string>
-    <string name="playback_run_in_background">Permitir que Mochy funcione en segundo plano</string>
-    <string name="playback_run_in_background_desc">Algunos teléfonos detienen la música cuando cierras Mochy deslizándola. Toca para permitirlo</string>
+    <string name="playback_run_in_background">Permitir que UIKIE funcione en segundo plano</string>
+    <string name="playback_run_in_background_desc">Algunos teléfonos detienen la música cuando cierras UIKIE deslizándola. Toca para permitirlo</string>
 </resources>

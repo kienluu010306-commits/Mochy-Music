@@ -13,7 +13,7 @@
     <string name="devices_status_controlling">Controlando-o por aqui</string>
     <string name="devices_status_connected_detail">Você pode controlar os dispositivos entre si</string>
     <string name="devices_stay_reachable">Permanecer acessível em segundo plano</string>
-    <string name="devices_stay_reachable_detail">Seus dispositivos podem sincronizar, transmitir e controlar mesmo quando o Mochy estiver fechado. Uma notificação discreta será exibida.</string>
+    <string name="devices_stay_reachable_detail">Seus dispositivos podem sincronizar, transmitir e controlar mesmo quando o UIKIE estiver fechado. Uma notificação discreta será exibida.</string>
     <string name="devices_in_player_menu">Mostrar meus dispositivos no menu do player</string>
     <string name="devices_in_player_menu_detail">Reproduza neles, organize músicas na fila ou controle-os pelo menu do player</string>
     <string name="devices_notification_title">Seus dispositivos podem acessar este celular</string>

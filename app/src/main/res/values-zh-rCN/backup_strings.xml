@@ -22,7 +22,7 @@
     <string name="backup_uploading">正在上传… %1$d%%</string>
     <string name="backup_downloading">正在下载… %1$d%%</string>
     <string name="backup_unpacking">正在解压… %1$d%%</string>
-    <string name="backup_restored">已恢复，Mochy 正在重启…</string>
+    <string name="backup_restored">已恢复，UIKIE 正在重启…</string>
     <string name="backup_done_toast">已备份到 %1$s</string>
     <string name="backup_last_failed">上次自动备份失败。%1$s</string>
     <string name="backup_restore_title">恢复备份</string>

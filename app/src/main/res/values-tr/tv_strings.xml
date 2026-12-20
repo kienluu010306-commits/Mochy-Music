@@ -2,7 +2,7 @@
 <resources>
     <string name="tv_hii">merhaba!</string>
     <string name="tv_tap_anything">Devam etmek için herhangi bir tuşa bas</string>
-    <string name="tv_welcome">Mochy Music\'e\nhoş geldin</string>
+    <string name="tv_welcome">UIKIE\'e\nhoş geldin</string>
     <string name="tv_lets_sync">Telefonunla senkronize edelim</string>
     <string name="tv_skip_phone">Mochy\'yi telefonsuz kullan</string>
     <string name="tv_whats_your_name">Sana ne diyelim?</string>
@@ -92,7 +92,7 @@
     <string name="tv_link_pair">Bağla</string>
     <string name="tv_link_pairing">Bağlanıyor…</string>
     <string name="tv_link_channel">TV bağlantısı</string>
-    <string name="tv_mochy">Mochy</string>
+    <string name="tv_mochy">@string/app_name</string>
     <string name="tv_mochy_version">Sürüm %1$s</string>
     <string name="tv_mochy_link_phone">Kütüphaneni getirmek için telefonunu bağla</string>
     <string name="tv_mochy_phone_control">Telefon bu TV\'yi kontrol edebilir</string>

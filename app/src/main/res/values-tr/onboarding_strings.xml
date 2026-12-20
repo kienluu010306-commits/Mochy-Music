@@ -9,7 +9,7 @@
     <string name="onb_skip">Atla</string>
     <string name="onb_stop">Durdur</string>
     <string name="onb_selected">Seçili</string>
-    <string name="onb_welcome_title">mochy\'ye\nhoş geldin!</string>
+    <string name="onb_welcome_title">UIKIE\'ye\nhoş geldin!</string>
     <string name="onb_welcome_subtitle">Müziğini dinlemenin ve sahiplenmenin\nbaşka bir yolu.</string>
     <string name="onb_adjust_photo">Profil fotoğrafını ayarla</string>
     <string name="onb_select_new_image">Yeni görsel seç</string>
@@ -84,7 +84,7 @@
     <string name="onb_card_id_of">KİMLİK KARTI</string>
     <string name="onb_card_of_name">%1$s KARTI</string>
     <string name="onb_hello">Merhaba!</string>
-    <string name="onb_welcome_to_mochy">mochy\'ye hoş geldin!</string>
+    <string name="onb_welcome_to_mochy">UIKIE\'ye hoş geldin!</string>
     <string name="onb_all_good">Her şey hazır</string>
     <string name="onb_warning">Uyarı</string>
     <string name="onb_blur_warning_body">Telefonun bulanıklıkları çalıştırmak için fazla zayıf olabilir. Bulanıklık kapatılsın mı? Bunu her zaman Ayarlar\'dan değiştirebilirsin.</string>

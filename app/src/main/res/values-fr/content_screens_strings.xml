@@ -2,8 +2,8 @@
 <resources>
     <!-- About Sheet -->
     <string name="about_app">À propos de l\'application</string>
-    <string name="about_mochy_music_version">Mochy Music | %1$s</string>
-    <string name="about_app_description">Mochy Music est une application de musique\nmais plutôt cool.</string>
+    <string name="about_mochy_music_version">UIKIE | %1$s</string>
+    <string name="about_app_description">UIKIE est une application de musique\nmais plutôt cool.</string>
     <string name="about_actions">Actions</string>
     <string name="about_support_me">Soutenez-moi s\'il vous plaît :3 \u2192</string>
     <string name="about_github">GitHub de Mochy Music \u2192</string>
@@ -36,7 +36,7 @@
     <string name="update_status_failed">Impossible de vérifier les mises à jour</string>
     <string name="update_status_offline">Hors ligne ?</string>
     <string name="update_action_try_again">RÉESSAYER</string>
-    <string name="update_install_permission_error">Autorisez « Installer des applis inconnues » pour mochy, puis appuyez de nouveau sur Installer ici.</string>
+    <string name="update_install_permission_error">Autorisez « Installer des applis inconnues » pour UIKIE, puis appuyez de nouveau sur Installer ici.</string>
     <string name="update_back_desc">Retour</string>
     <string name="update_changelog">Journal des modifications</string>
     <string name="update_to_be_installed">À installer -</string>

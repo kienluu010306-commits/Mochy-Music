@@ -206,7 +206,7 @@ das letras</string>
     <string name="settings_up_next_from">Próximas da playlist</string>
     <string name="settings_notification_lyrics">Letra na notificação</string>
     <string name="settings_island_lyrics">Letra na ilha</string>
-    <string name="settings_island_lyrics_permission">Ative as atualizações em tempo real do Mochy para mostrar a letra na ilha</string>
+    <string name="settings_island_lyrics_permission">Ative as atualizações em tempo real do UIKIE para mostrar a letra na ilha</string>
     <string name="island_lyrics_channel">Letra na ilha</string>
     <string name="island_lyrics_song">%1$s · %2$s</string>
     <string name="settings_section_recommendations">Recomendações</string>

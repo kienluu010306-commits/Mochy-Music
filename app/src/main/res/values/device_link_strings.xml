@@ -13,7 +13,7 @@
     <string name="devices_status_controlling">Controlling it from here</string>
     <string name="devices_status_connected_detail">You can control each other</string>
     <string name="devices_stay_reachable">Stay reachable in the background</string>
-    <string name="devices_stay_reachable_detail">Your devices can sync, stream and control even when Mochy is closed. Shows a quiet notification.</string>
+    <string name="devices_stay_reachable_detail">Your devices can sync, stream and control even when UIKIE is closed. Shows a quiet notification.</string>
     <string name="devices_in_player_menu">Show my devices in the player menu</string>
     <string name="devices_in_player_menu_detail">Play on them, line songs up there, or control them from the player\'s menu</string>
     <string name="devices_notification_title">Your devices can reach this phone</string>

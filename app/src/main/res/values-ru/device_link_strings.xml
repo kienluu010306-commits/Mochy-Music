@@ -12,7 +12,7 @@
     <string name="devices_status_controlling">Управление с этого устройства</string>
     <string name="devices_status_connected_detail">Можно управлять друг другом</string>
     <string name="devices_stay_reachable">Оставаться доступным в фоне</string>
-    <string name="devices_stay_reachable_detail">Ваши устройства смогут синхронизироваться, воспроизводить и управлять плеером, даже когда Mochy закрыт. Показывает тихое уведомление.</string>
+    <string name="devices_stay_reachable_detail">Ваши устройства смогут синхронизироваться, воспроизводить и управлять плеером, даже когда UIKIE закрыт. Показывает тихое уведомление.</string>
     <string name="devices_in_player_menu">Показывать устройства в меню плеера</string>
     <string name="devices_in_player_menu_detail">Запускайте воспроизведение, добавляйте треки в очередь или управляйте ими прямо из меню плеера</string>
     <string name="devices_notification_title">Ваши устройства могут подключаться к этому телефону</string>

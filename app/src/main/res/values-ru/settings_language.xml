@@ -199,7 +199,7 @@
     <string name="settings_notification_lyrics">Текст песни в уведомлении</string>
     <string name="settings_island_lyrics">Текст песни на островке</string>
     <string name="settings_island_lyrics_lead">Показывать строки заранее</string>
-    <string name="settings_island_lyrics_permission">Включите живые уведомления для Mochy, чтобы текст песни отображался на островке</string>
+    <string name="settings_island_lyrics_permission">Включите живые уведомления для UIKIE, чтобы текст песни отображался на островке</string>
     <string name="island_lyrics_channel">Текст песни на островке</string>
     <string name="island_lyrics_song">%1$s · %2$s</string>
     <string name="settings_section_recommendations">Рекомендации</string>

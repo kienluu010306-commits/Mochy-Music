@@ -202,7 +202,7 @@
     <string name="settings_floating_lyrics">Paroles flottantes</string>
     <string name="settings_notification_lyrics">Paroles dans la notification</string>
     <string name="settings_island_lyrics">Paroles sur l\'îlot</string>
-    <string name="settings_island_lyrics_permission">Activez les mises à jour en direct pour Mochy afin d\'afficher les paroles sur l\'îlot</string>
+    <string name="settings_island_lyrics_permission">Activez les mises à jour en direct pour UIKIE afin d\'afficher les paroles sur l\'îlot</string>
     <string name="island_lyrics_channel">Paroles sur l\'îlot</string>
     <string name="island_lyrics_song">%1$s · %2$s</string>
     <string name="settings_section_recommendations">Recommandations</string>

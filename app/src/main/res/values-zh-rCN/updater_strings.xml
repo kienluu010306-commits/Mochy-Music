@@ -20,7 +20,7 @@
     <string name="installing_system_update">正在安装系统\n更新…</string>
     <string name="making_update_ready">正在准备更新，可能需要一段时间</string>
     <string name="your_app_getting_better">你的应用正在变得更好…</string>
-    <string name="update_includes_features">本次更新包含新功能和 mochy-music %1$s 的最新内容，让你的应用更加好用。了解更多：%2$s。</string>
+    <string name="update_includes_features">本次更新包含新功能和 UIKIE-music %1$s 的最新内容，让你的应用更加好用。了解更多：%2$s。</string>
     <string name="whats_new">有什么新内容？</string>
     <string name="update_available">更新</string>
     <string name="checking_for_updates">正在检查更新…</string>
@@ -35,7 +35,7 @@
     <string name="mobile_network_warning">通过移动网络或漫游时下载更新可能会产生额外费用。</string>
     <string name="update_size">更新大小：%1$s MB</string>
     <string name="check_internet_connection">请检查网络连接后重试。</string>
-    <string name="mochy_music_version">mochy MUSIC 版本 %1$s</string>
+    <string name="mochy_music_version">UIKIE 版本 %1$s</string>
     <string name="last_checked">上次检查：%1$s</string>
     <string name="install">安装</string>
     <string name="check_for_update">检查更新</string>
@@ -51,7 +51,7 @@
     <string name="update_notifications_subtitle">发现新更新时显示通知</string>
     <string name="settings_check_updates_title">检查更新</string>
     <string name="later">稍后</string>
-    <string name="mochy_music_title">mochy MUSIC</string>
+    <string name="mochy_music_title">UIKIE</string>
     <string name="developer_section">开发者</string>
     <string name="collaborator_section">协作者</string>
     <string name="app_info_section">应用信息</string>
@@ -90,5 +90,5 @@
     <string name="channel_release_warning">你将收到下一个正式版作为更新，每夜版将不再显示。</string>
     <string name="channel_yes">是</string>
     <string name="channel_no">否</string>
-    <string name="update_allow_unknown_apps">请在设置中允许 Mochy 安装未知应用，然后回来再次点按此处的“安装”。</string>
+    <string name="update_allow_unknown_apps">请在设置中允许 UIKIE 安装未知应用，然后回来再次点按此处的“安装”。</string>
 </resources>

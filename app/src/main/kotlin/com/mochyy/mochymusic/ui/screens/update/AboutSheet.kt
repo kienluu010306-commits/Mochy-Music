@@ -490,7 +490,7 @@ private fun ColumnScope.AboutSheetContent(
     Box(Modifier.fillMaxWidth()) {
         // zero-size layout places the spinning ring behind the top icon without pushing the column down
         VersionRing(
-            text = "MOCHY $installed",
+            text = "${stringResource(R.string.app_name)} $installed",
             scrollProgress = { scrollState.value / ringScrollRangePx },
             modifier =
                 Modifier
@@ -584,6 +584,10 @@ private fun ColumnScope.AboutSheetContent(
                 )
                 AboutPillRow(
                     text = stringResource(R.string.about_github),
+                    onClick = { context.openUrl(GithubRepoUrl) },
+                )
+                AboutPillRow(
+                    text = stringResource(R.string.about_uikie_upstream_credit),
                     onClick = { context.openUrl(GithubRepoUrl) },
                 )
             }

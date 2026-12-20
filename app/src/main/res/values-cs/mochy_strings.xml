@@ -343,14 +343,14 @@
     <string name="wrapped_total_artists_subtitle">různých umělců</string>
     <string name="wrapped_total_songs_title">Poslouchali jste</string>
     <string name="wrapped_total_songs_subtitle">různých skladeb</string>
-    <string name="wrapped_intro_title">mochy</string>
+    <string name="wrapped_intro_title">UIKIE</string>
     <string name="wrapped_intro_subtitle">je čas podívat se, co jste poslouchali</string>
     <string name="wrapped_intro_button">jdeme na to!</string>
-    <string name="wrapped_end_thanks">Děkujeme, že posloucháte s aplikací mochy!</string>
+    <string name="wrapped_end_thanks">Děkujeme, že posloucháte s aplikací UIKIE!</string>
     <string name="wrapped_end_create_playlist">Vytvořit váš playlist Wrapped</string>
     <string name="wrapped_end_creating_playlist">Vytváření…</string>
     <string name="wrapped_end_playlist_saved">Playlist uložen</string>
-    <string name="wrapped_logo_content_description">Logo mochy</string>
+    <string name="wrapped_logo_content_description">Logo UIKIE</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">TVŮJ WRAPPED JE READY!</string>
     <string name="wrapped_ready_subtitle">Je čas podívat se, co se ti tento rok líbilo.</string>
@@ -386,9 +386,9 @@
     <string name="error_eq_apply_failed">Nepodařilo se použít profil EQ: %1$s</string>
     <string name="casting_to">Přehrávání přes %s</string>
     <string name="progress_percent">Postup %s%%</string>
-    <string name="listening_to_mochy">Poslouchá mochy</string>
+    <string name="listening_to_mochy">Poslouchá UIKIE</string>
     <string name="listen_on_youtube_music">Poslouchat na YouTube Music</string>
-    <string name="visit_mochy">Navštívit mochy</string>
+    <string name="visit_mochy">Navštívit UIKIE</string>
     <string name="open">Otevřít</string>
     <string name="failed_to_create_image">Nepodařilo se vytvořit obrázek: %s</string>
     <string name="copied_title">Název zkopírován</string>
@@ -401,7 +401,7 @@
     <string name="error_copy_hint">Kopírovat informace o chybě a pomoci tak vývojářům opravit chybu</string>
     <string name="album_art">Obal alba</string>
     <string name="no_song_playing">Nehraje žádná skladba</string>
-    <string name="tap_to_open">Klepnutím otevřete mochy</string>
+    <string name="tap_to_open">Klepnutím otevřete UIKIE</string>
     <string name="previous">Předchozí</string>
     <string name="play_pause">Přehrát/pozastavit</string>
     <string name="next">Další</string>
@@ -554,7 +554,7 @@
     <string name="crash_description">Došlo k neočekávané chybě. Pošlete nám hlášení o chybě, abyste nám pomohli problém opravit.</string>
     <string name="crash_share_logs">Sdílet logy</string>
     <string name="crash_share_title">Sdílet hlášení o chybě</string>
-    <string name="crash_report_subject">mochy hlášení o chybě</string>
+    <string name="crash_report_subject">UIKIE hlášení o chybě</string>
     <string name="crash_close">Zavřít</string>
     <string name="crash_no_log">Není k dispozici žádný záznam o chybě</string>
     <string name="palette_dynamic">Dynamická</string>

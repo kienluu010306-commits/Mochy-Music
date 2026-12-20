@@ -12,7 +12,7 @@
     <string name="onb_selected">Selecionado</string>
 
     <!-- welcome -->
-    <string name="onb_welcome_title">Boas-vindas ao\nmochy!</string>
+    <string name="onb_welcome_title">Boas-vindas ao\nUIKIE!</string>
     <string name="onb_welcome_subtitle">Uma nova maneira de ouvir e ter sua\nmúsica, de um jeito diferente.</string>
 
     <!-- photo cropper -->
@@ -121,7 +121,7 @@
 
     <!-- hello / done -->
     <string name="onb_hello">Olá!</string>
-    <string name="onb_welcome_to_mochy">boas-vindas ao mochy!</string>
+    <string name="onb_welcome_to_mochy">boas-vindas ao UIKIE!</string>
     <string name="onb_all_good">Tudo pronto para começar</string>
 
     <!-- blur warning -->

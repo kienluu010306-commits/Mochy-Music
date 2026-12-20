@@ -402,7 +402,7 @@
     <string name="wrapped_total_songs_subtitle">bài hát khác nhau</string>
     <string name="wrapped_intro_subtitle">đến lúc xem bạn đã nghe gì rồi</string>
     <string name="wrapped_intro_button">bắt đầu nào!</string>
-    <string name="wrapped_end_thanks">Cảm ơn bạn đã nghe nhạc cùng mochy!</string>
+    <string name="wrapped_end_thanks">Cảm ơn bạn đã nghe nhạc cùng UIKIE!</string>
     <string name="wrapped_end_create_playlist">Tạo danh sách phát Wrapped của bạn</string>
     <string name="wrapped_end_creating_playlist">Đang tạo...</string>
     <string name="wrapped_end_playlist_saved">Đã lưu danh sách phát</string>
@@ -461,9 +461,9 @@
     <string name="plays">lượt phát</string>
     <string name="casting_to">Đang truyền tới %s</string>
     <string name="progress_percent">Tiến độ %s%%</string>
-    <string name="listening_to_mochy">Đang nghe mochy</string>
+    <string name="listening_to_mochy">Đang nghe UIKIE</string>
     <string name="listen_on_youtube_music">Nghe trên YouTube Music</string>
-    <string name="visit_mochy">Truy cập mochy</string>
+    <string name="visit_mochy">Truy cập UIKIE</string>
     <string name="open">Mở</string>
     <string name="failed_to_create_image">Không tạo được ảnh: %s</string>
     <string name="copied_title">Đã sao chép tiêu đề</string>
@@ -476,13 +476,13 @@
     <string name="error_copy_hint">Sao chép thông tin lỗi để giúp nhà phát triển gỡ lỗi</string>
     <string name="album_art">Cài đặt widget</string>
     <string name="no_song_playing">Không có bài hát đang phát</string>
-    <string name="tap_to_open">Chạm để mở mochy</string>
+    <string name="tap_to_open">Chạm để mở UIKIE</string>
     <string name="previous">Bài trước</string>
     <string name="play_pause">Phát/Tạm dừng</string>
     <string name="next">Bài tiếp</string>
     <string name="like">Thích</string>
     <string name="not_playing">Không có bài hát nào đang phát</string>
-    <string name="tap_to_play">Chạm để mở mochy</string>
+    <string name="tap_to_play">Chạm để mở UIKIE</string>
     <string name="widget_description">Widget trình phát nhạc với các nút điều khiển</string>
     <string name="queue_widget_description">Trình phát nhạc có xem trước hàng đợi</string>
     <string name="turntable_widget_description">Widget nhạc hình tròn có nút phát và thích</string>
@@ -627,7 +627,7 @@
     <string name="crash_share_logs">Chia sẻ nhật ký</string>
     <string name="copy_logs">Sao chép nhật ký</string>
     <string name="crash_share_title">Chia sẻ báo cáo sự cố</string>
-    <string name="crash_report_subject">Báo cáo sự cố mochy</string>
+    <string name="crash_report_subject">Báo cáo sự cố UIKIE</string>
     <string name="crash_close">Đóng</string>
     <string name="crash_no_log">Không có nhật ký sự cố</string>
     <string name="palette_dynamic">Động</string>
@@ -673,7 +673,7 @@
     <string name="delete_from_history">Xóa khỏi lịch sử</string>
     <string name="re_listen">Nghe lại</string>
     <string name="hold_to_recognize">Giữ biểu tượng tìm kiếm để nhận diện nhạc</string>
-    <string name="play_on_app">Phát trên mochy</string>
+    <string name="play_on_app">Phát trên UIKIE</string>
     <string name="recognized_track">Bài hát đã nhận diện</string>
     <string name="map_csv_columns">Ánh xạ cột CSV</string>
     <string name="first_row_is_header">Dòng đầu là tiêu đề</string>
@@ -781,7 +781,7 @@
     <string name="welcome_update_status">Cập nhật</string>
     <string name="welcome_update_intro">Đảm bảo bạn có các tính năng mới nhất và cải tiến bảo mật.</string>
     <string name="welcome_checking_updates">Đang kiểm tra cập nhật…</string>
-    <string name="welcome_up_to_date">mochy đã là bản mới nhất!</string>
+    <string name="welcome_up_to_date">UIKIE đã là bản mới nhất!</string>
     <string name="welcome_update_available">Có phiên bản mới: %s</string>
     <string name="welcome_everything_ready">Mọi thứ đã được cập nhật</string>
     <string name="commits_title">Commit</string>

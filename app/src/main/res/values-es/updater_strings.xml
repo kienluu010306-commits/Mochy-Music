@@ -21,7 +21,7 @@
     <string name="installing_system_update">Instalando\nactualización del sistema…</string>
     <string name="making_update_ready">Preparando la actualización, esto puede tardar un poco</string>
     <string name="your_app_getting_better">Tu app está mejorando aún más…</string>
-    <string name="update_includes_features">Esta actualización incluye nuevas funciones y lo último de mochy-music %1$s, para que tu app sea aún más útil. Más información en %2$s.</string>
+    <string name="update_includes_features">Esta actualización incluye nuevas funciones y lo último de UIKIE-music %1$s, para que tu app sea aún más útil. Más información en %2$s.</string>
     <string name="whats_new">¿Qué hay de nuevo?</string>
     <string name="update_available">Actualizar</string>
     <string name="checking_for_updates">Buscando actualizaciones…</string>
@@ -36,7 +36,7 @@
     <string name="mobile_network_warning">Descargar actualizaciones con datos móviles o en roaming puede generar cargos adicionales.</string>
     <string name="update_size">Tamaño de la actualización: %1$s MB</string>
     <string name="check_internet_connection">Revisa tu conexión a internet e inténtalo de nuevo.</string>
-    <string name="mochy_music_version">mochy MUSIC versión %1$s</string>
+    <string name="mochy_music_version">UIKIE versión %1$s</string>
     <string name="last_checked">Última comprobación: %1$s</string>
     <string name="install">Instalar</string>
     <string name="check_for_update">Buscar actualización</string>
@@ -86,8 +86,8 @@
     <string name="channel_release_tagline">Ya salió una versión estable más reciente que tu nightly, así que puedes volver a ella.</string>
     <string name="channel_release_warning">Recibirás la próxima versión estable como actualización y dejarán de aparecer las nightly.</string>
     <string name="channel_yes">Sí</string>
-    <string name="update_allow_unknown_apps">Permite que Mochy instale apps desconocidas en Ajustes, luego vuelve y toca Instalar aquí de nuevo.</string>
-    <string name="mochy_music_title">mochy MUSIC</string>
+    <string name="update_allow_unknown_apps">Permite que UIKIE instale apps desconocidas en Ajustes, luego vuelve y toca Instalar aquí de nuevo.</string>
+    <string name="mochy_music_title">UIKIE</string>
     <string name="developer_name">mochyDH P ASHOKAN</string>
     <string name="collaborator_tboyke">T-Boyke</string>
     <string name="channel_no">No</string>

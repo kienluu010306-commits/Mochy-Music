@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="supplemental_support_enjoying">Нравится Mochy Music?</string>
+    <string name="supplemental_support_enjoying">Нравится UIKIE?</string>
     <string name="supplemental_support_title">Поддержите разработку Mochy!</string>
-    <string name="supplemental_support_body">спасибо, что решили попробовать! Кстати, Mochy Music всегда будет бесплатным, навсегда ваш! &lt;3\n\nНам очень поможет любая поддержка разработчика, даже самая небольшая!! &lt;3\nДостаточно даже просто поставить звёздочку репозиторию Mochy. И ещё раз спасибо!</string>
+    <string name="supplemental_support_body">спасибо, что решили попробовать! Кстати, UIKIE всегда будет бесплатным, навсегда ваш! &lt;3\n\nНам очень поможет любая поддержка разработчика, даже самая небольшая!! &lt;3\nДостаточно даже просто поставить звёздочку репозиторию Mochy. И ещё раз спасибо!</string>
     <string name="supplemental_support_donate">Поддержать донатом!</string>
     <string name="supplemental_support_star">Поставить звезду!</string>
     <string name="supplemental_support_dismiss">уберите этих попрошаек, нет!</string>
@@ -26,7 +26,7 @@
     <string name="supplemental_install_here">Установить здесь</string>
     <string name="supplemental_update_open_web">Открыть в браузере</string>
     <string name="supplemental_update_snooze">нет, спасибо, напомнить через 24 часа</string>
-    <string name="supplemental_install_permission">Разрешите «Установку неизвестных приложений» для mochy, затем снова нажмите «Установить здесь».</string>
+    <string name="supplemental_install_permission">Разрешите «Установку неизвестных приложений» для UIKIE, затем снова нажмите «Установить здесь».</string>
     <string name="supplemental_featured_playlist">Избранный плейлист</string>
     <string name="supplemental_featured_songs">Избранные треки</string>
     <string name="supplemental_artist_new_releases">Новые релизы</string>

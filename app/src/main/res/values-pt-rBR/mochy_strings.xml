@@ -441,14 +441,14 @@ do ano</string>
     <string name="wrapped_total_artists_subtitle">artistas diferentes</string>
     <string name="wrapped_total_songs_title">Você ouviu</string>
     <string name="wrapped_total_songs_subtitle">músicas diferentes</string>
-    <string name="wrapped_intro_title">mochy</string>
+    <string name="wrapped_intro_title">UIKIE</string>
     <string name="wrapped_intro_subtitle">chegou a hora de ver o que você andou ouvindo</string>
     <string name="wrapped_intro_button">Vamos lá!</string>
-    <string name="wrapped_end_thanks">Obrigado por ouvir com o Mochy!</string>
+    <string name="wrapped_end_thanks">Obrigado por ouvir com o UIKIE!</string>
     <string name="wrapped_end_create_playlist">Criar sua playlist Retrospectiva</string>
     <string name="wrapped_end_creating_playlist">Criando…</string>
     <string name="wrapped_end_playlist_saved">Playlist salva</string>
-    <string name="wrapped_logo_content_description">Logotipo do Mochy</string>
+    <string name="wrapped_logo_content_description">Logotipo do UIKIE</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">SUA RETROSPECTIVA ESTÁ PRONTA!</string>
     <string name="wrapped_ready_subtitle">Veja agora o que você mais curtiu neste ano.</string>
@@ -524,9 +524,9 @@ do ano</string>
     <string name="plays">reproduções</string>
     <string name="casting_to">Transmitindo para %s</string>
     <string name="progress_percent">Progresso %s%%</string>
-    <string name="listening_to_mochy">Ouvindo no Mochy</string>
+    <string name="listening_to_mochy">Ouvindo no UIKIE</string>
     <string name="listen_on_youtube_music">Ouvir no YouTube Music</string>
-    <string name="visit_mochy">Visitar o Mochy</string>
+    <string name="visit_mochy">Visitar o UIKIE</string>
     <string name="open">Abrir</string>
     <string name="failed_to_create_image">Falha ao criar imagem: %s</string>
     <string name="copied_title">Título copiado</string>
@@ -541,13 +541,13 @@ do ano</string>
     <!-- Widget strings -->
     <string name="album_art">Capa do álbum</string>
     <string name="no_song_playing">Nenhuma música em reprodução</string>
-    <string name="tap_to_open">Toque para abrir o Mochy</string>
+    <string name="tap_to_open">Toque para abrir o UIKIE</string>
     <string name="previous">Anterior</string>
     <string name="play_pause">Reproduzir/Pausar</string>
     <string name="next">Próxima</string>
     <string name="like">Curtir</string>
     <string name="not_playing">Nenhuma música em reprodução</string>
-    <string name="tap_to_play">Toque para abrir o Mochy</string>
+    <string name="tap_to_play">Toque para abrir o UIKIE</string>
     <string name="widget_description">Widget de música com controles de reprodução</string>
     <string name="queue_widget_description">Reprodutor de música com prévia da fila</string>
     <string name="turntable_widget_description">Widget de música circular com controles de reprodução e curtida</string>
@@ -701,7 +701,7 @@ do ano</string>
     <string name="crash_share_logs">Compartilhar registros</string>
     <string name="copy_logs">Copiar registros</string>
     <string name="crash_share_title">Compartilhar relatório de falha</string>
-    <string name="crash_report_subject">Relatório de falha do Mochy</string>
+    <string name="crash_report_subject">Relatório de falha do UIKIE</string>
     <string name="crash_close">Fechar</string>
     <string name="crash_no_log">Nenhum registro de falha disponível</string>
     <!-- Theme Palette Names -->
@@ -750,7 +750,7 @@ do ano</string>
     <string name="delete_from_history">Excluir do histórico</string>
     <string name="re_listen">Ouvir novamente</string>
     <string name="hold_to_recognize">Mantenha pressionado o ícone de pesquisa para reconhecer uma música</string>
-    <string name="play_on_app">Reproduzir no Mochy</string>
+    <string name="play_on_app">Reproduzir no UIKIE</string>
     <string name="recognized_track">Faixa reconhecida</string>
     <!-- CSV Import Strings -->
     <string name="map_csv_columns">Mapear colunas do CSV</string>
@@ -906,7 +906,7 @@ acesso rápido</string>
     <string name="welcome_update_status">Atualizado</string>
     <string name="welcome_update_intro">Verificando se você tem os recursos mais recentes e as melhorias de segurança.</string>
     <string name="welcome_checking_updates">Verificando atualizações…</string>
-    <string name="welcome_up_to_date">O Mochy está atualizado!</string>
+    <string name="welcome_up_to_date">O UIKIE está atualizado!</string>
     <string name="welcome_update_available">Nova versão disponível: %s</string>
     <string name="welcome_everything_ready">Tudo está atualizado</string>
     <string name="commits_title">Commits</string>
@@ -1185,11 +1185,11 @@ acesso rápido</string>
     <string name="recent_search_playlist">Playlist · %1$s</string>
     <string name="recent_search_artist">Artista</string>
     <string name="recent_search_remove">Remover das pesquisas recentes</string>
-    <string name="floating_lyrics_open">Abrir Mochy</string>
+    <string name="floating_lyrics_open">Abrir UIKIE</string>
     <string name="floating_lyrics_close">Fechar</string>
     <string name="floating_lyrics_never">Não mostrar novamente</string>
     <string name="floating_lyrics_turned_off">As letras flutuantes estão desativadas. Você pode ativá-las novamente nas Configurações.</string>
-    <string name="floating_lyrics_permission">Permita que o Mochy apareça sobre outros aplicativos para exibir letras flutuantes</string>
+    <string name="floating_lyrics_permission">Permita que o UIKIE apareça sobre outros aplicativos para exibir letras flutuantes</string>
     <string name="swipe_action_library">Adicionar ou remover da biblioteca</string>
     <string name="swipe_action_details">Ver detalhes</string>
     <string name="menu_ai_translation">Tradução por IA</string>

@@ -20,7 +20,7 @@
     <string name="installing_system_update">Установка системного\nобновления…</string>
     <string name="making_update_ready">Подготовка обновления, это может занять некоторое время</string>
     <string name="your_app_getting_better">Ваше приложение становится ещё лучше…</string>
-    <string name="update_includes_features">Это обновление добавляет новые возможности и последние улучшения mochy-music %1$s, делая приложение ещё удобнее. Подробнее: %2$s.</string>
+    <string name="update_includes_features">Это обновление добавляет новые возможности и последние улучшения UIKIE-music %1$s, делая приложение ещё удобнее. Подробнее: %2$s.</string>
     <string name="whats_new">Что нового?</string>
     <string name="update_available">Обновление</string>
     <string name="checking_for_updates">Проверка обновлений…</string>
@@ -35,7 +35,7 @@
     <string name="mobile_network_warning">Загрузка обновлений через мобильную сеть или в роуминге может привести к дополнительным расходам.</string>
     <string name="update_size">Размер обновления: %1$s МБ</string>
     <string name="check_internet_connection">Проверьте подключение к интернету и попробуйте снова.</string>
-    <string name="mochy_music_version">mochy MUSIC версии %1$s</string>
+    <string name="mochy_music_version">UIKIE версии %1$s</string>
     <string name="last_checked">Последняя проверка: %1$s</string>
     <string name="install">Установить</string>
     <string name="check_for_update">Проверить обновления</string>
@@ -51,7 +51,7 @@
     <string name="update_notifications_subtitle">Показывать уведомление при выходе нового обновления</string>
     <string name="settings_check_updates_title">Проверить обновления</string>
     <string name="later">Позже</string>
-    <string name="mochy_music_title">mochy MUSIC</string>
+    <string name="mochy_music_title">UIKIE</string>
     <string name="developer_section">РАЗРАБОТЧИК</string>
     <string name="collaborator_section">СОАВТОР</string>
     <string name="app_info_section">О ПРИЛОЖЕНИИ</string>
@@ -90,5 +90,5 @@
     <string name="channel_release_warning">Следующим обновлением придёт релиз, а ночные сборки перестанут предлагаться.</string>
     <string name="channel_yes">Да</string>
     <string name="channel_no">Нет</string>
-    <string name="update_allow_unknown_apps">Разрешите Mochy установку из неизвестных источников в настройках, затем вернитесь и снова нажмите «Установить».</string>
+    <string name="update_allow_unknown_apps">Разрешите UIKIE установку из неизвестных источников в настройках, затем вернитесь и снова нажмите «Установить».</string>
 </resources>

@@ -3,7 +3,7 @@
     <!-- the tv app -->
     <string name="tv_hii">hii!</string>
     <string name="tv_tap_anything">Press any button to continue</string>
-    <string name="tv_welcome">welcome\nTo Mochy Music</string>
+    <string name="tv_welcome">welcome\nTo UIKIE</string>
     <string name="tv_lets_sync">Let\'s sync to your phone</string>
     <string name="tv_skip_phone">Use Mochy without a phone</string>
     <string name="tv_whats_your_name">What should we call you?</string>
@@ -106,7 +106,7 @@
     <string name="tv_link_channel">TV link</string>
 
     <!-- the tv's mochy page -->
-    <string name="tv_mochy">Mochy</string>
+    <string name="tv_mochy">@string/app_name</string>
     <string name="tv_mochy_version">Version %1$s</string>
     <string name="tv_mochy_link_phone">Link your phone to bring your library over</string>
     <string name="tv_mochy_phone_control">Phone can control this TV</string>

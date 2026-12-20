@@ -25,7 +25,7 @@
     <string name="backup_uploading">Subiendo… %1$d%%</string>
     <string name="backup_downloading">Descargando… %1$d%%</string>
     <string name="backup_unpacking">Desempaquetando… %1$d%%</string>
-    <string name="backup_restored">Restaurado con éxito. Mochy se está reiniciando…</string>
+    <string name="backup_restored">Restaurado con éxito. UIKIE se está reiniciando…</string>
     <string name="backup_done_toast">Copia de seguridad guardada en %1$s</string>
     <string name="backup_last_failed">La última copia automática no pudo completarse. %1$s</string>
     <string name="backup_restore_title">Restaurar una copia de seguridad</string>
