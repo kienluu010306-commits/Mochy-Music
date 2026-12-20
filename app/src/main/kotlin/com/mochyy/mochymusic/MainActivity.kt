@@ -169,7 +169,6 @@ import com.mochyy.mochymusic.constants.SlimNavBarKey
 import com.mochyy.mochymusic.constants.StopMusicOnTaskClearKey
 
 import com.mochyy.mochymusic.core.updater.getAutoUpdateCheckSetting
-import com.mochyy.mochymusic.core.updater.isNewerVersion
 import com.mochyy.mochymusic.core.updater.saveUpdateAvailableState
 import com.mochyy.mochymusic.core.updater.getUpdateNotificationsSetting
 import android.util.Log
