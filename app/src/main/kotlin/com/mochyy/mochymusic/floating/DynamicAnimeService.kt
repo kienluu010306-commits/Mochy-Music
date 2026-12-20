@@ -10,6 +10,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.Animatable
@@ -18,6 +21,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.GestureDetector
 import android.view.Gravity
@@ -27,6 +31,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.FrameLayout
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -46,9 +51,15 @@ import coil3.request.crossfade
 import coil3.size.Scale
 import com.mochyy.mochymusic.MainActivity
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.constants.DynamicAnimeAutoPositionKey
 import com.mochyy.mochymusic.constants.DynamicAnimeEnabledKey
 import com.mochyy.mochymusic.constants.DynamicAnimeCurrentIndexKey
+import com.mochyy.mochymusic.constants.DynamicAnimeHeightKey
+import com.mochyy.mochymusic.constants.DynamicAnimeWidthKey
 import com.mochyy.mochymusic.constants.DynamicAnimeOffsetYKey
+import com.mochyy.mochymusic.models.MediaMetadata
+import com.mochyy.mochymusic.playback.MusicService
+import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.PreferencesCache
 import com.mochyy.mochymusic.utils.dataStore
 import kotlinx.coroutines.CoroutineScope
@@ -59,11 +70,15 @@ import java.io.IOException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
+import kotlin.math.sin
 
 // Foreground service drawing a top-center Dynamic Island pill with a user-chosen animated anime GIF
 // while Mochy runs in the background and music is playing.
@@ -72,14 +87,15 @@ class DynamicAnimeService : Service() {
     private data class AnimeSettings(
         val enabled: Boolean,
         val gifUri: String?,
-        val offsetYDp: Int,
+        val widthDp: Int,
+        val heightDp: Int,
+        val offsetYDp: Int?,
     )
 
     private data class DisplayState(
         val settings: AnimeSettings,
         val playing: Boolean,
-        val appVisible: Boolean,
-        val screenOn: Boolean,
+        val show: Boolean,
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -90,6 +106,10 @@ class DynamicAnimeService : Service() {
     private val screenOn = MutableStateFlow(true)
 
     private var overlayView: View? = null
+    private var coverView: ImageView? = null
+    private var waveView: PlaybackWave? = null
+    private var coverJob: Job? = null
+    private var activeDisplay: DisplayState? = null
     private var gifView: ImageView? = null
     private var outgoingGifView: ImageView? = null
     private var loadingUri: String? = null
@@ -198,28 +218,33 @@ class DynamicAnimeService : Service() {
     private fun startWatching() {
         if (watchJob != null) return
         watchJob = scope.launch {
-            val settingsFlow = dataStore.data
+            // Observe pending slider values immediately, without waiting for disk writes.
+            withContext(Dispatchers.IO) { PreferencesCache.current(dataStore) }
+            val settingsFlow = snapshotFlow { PreferencesCache.snapshot.value }
                 .map { prefs ->
                     val gifs = prefs.dynamicAnimeGifs()
                     AnimeSettings(
                         enabled = prefs[DynamicAnimeEnabledKey] ?: false,
                         gifUri = gifs.getOrNull(prefs.dynamicAnimeIndex(gifs)),
-                        offsetYDp = (prefs[DynamicAnimeOffsetYKey] ?: DefaultOffsetYDp).coerceIn(MinOffsetYDp, MaxOffsetYDp),
+                        widthDp = (prefs[DynamicAnimeWidthKey] ?: PillWidthDp).coerceIn(WidthRange),
+                        heightDp = (prefs[DynamicAnimeHeightKey] ?: PillHeightDp).coerceIn(HeightRange),
+                        offsetYDp = if (prefs[DynamicAnimeAutoPositionKey] != false) null else
+                            (prefs[DynamicAnimeOffsetYKey] ?: DefaultOffsetYDp).coerceIn(MinOffsetYDp, MaxOffsetYDp),
                     )
                 }
                 .distinctUntilChanged()
 
-            combine(settingsFlow, isMusicPlaying, appVisible, screenOn) { settings, playing, visible, interactive ->
-                DisplayState(settings, playing, visible, interactive)
+            combine(settingsFlow, isMusicPlaying, appVisible, screenOn, preview) { settings, playing, visible, interactive, previewing ->
+                val show = interactive && (if (visible) previewing else playing)
+                DisplayState(settings, playing, show)
             }.distinctUntilChanged().collect { state ->
                 if (!state.settings.enabled) {
                     removeOverlay()
                     stopForegroundAndSelf()
                     return@collect
                 }
-                val shouldShow = state.playing && !state.appVisible && state.screenOn && Settings.canDrawOverlays(this@DynamicAnimeService)
-                if (shouldShow) {
-                    showOrUpdateOverlay(state.settings.gifUri, state.settings.offsetYDp)
+                if (state.show && Settings.canDrawOverlays(this@DynamicAnimeService)) {
+                    showOrUpdateOverlay(state)
                 } else {
                     hideOverlay()
                 }
@@ -227,21 +252,85 @@ class DynamicAnimeService : Service() {
         }
     }
 
-    private fun showOrUpdateOverlay(gifUri: String?, offsetYDp: Int) {
-        val wm = windowManager ?: return
-        val yPx = dp(offsetYDp)
-        val params = layoutParams ?: buildLayoutParams(yPx).also { layoutParams = it }
-        val view = overlayView ?: buildOverlayView().also { overlayView = it }
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val view = overlayView ?: return
+        val params = layoutParams ?: return
+        if (view.parent != null) positionOverlay(view, params, activeDisplay?.settings ?: return)
+    }
 
+    private fun positionOverlay(view: View, params: WindowManager.LayoutParams, settings: AnimeSettings) {
+        val wm = windowManager ?: return
+        val manualOffsetDp = settings.offsetYDp
+        val width = dp(settings.widthDp)
+        val height = dp(settings.heightDp)
+        val resized = width != params.width || height != params.height
+        if (resized) {
+            params.width = width
+            params.height = height
+            (view.background as GradientDrawable).cornerRadius = height / 2f
+            view.invalidateOutline()
+            val coverSize = minOf(height * 7 / 10, width / 3)
+            coverView?.layoutParams = FrameLayout.LayoutParams(coverSize, coverSize, Gravity.START or Gravity.CENTER_VERTICAL)
+                .apply { marginStart = height * 3 / 20 }
+            waveView?.layoutParams = FrameLayout.LayoutParams(height * 11 / 20, height / 2, Gravity.END or Gravity.CENTER_VERTICAL)
+                .apply { marginEnd = height * 9 / 40 }
+        }
+        val oldX = params.x
+        val oldY = params.y
+        params.x = 0
+        params.y = dp(manualOffsetDp ?: DefaultOffsetYDp)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val metrics = wm.currentWindowMetrics
+            val insets = metrics.windowInsets
+            val camera = insets.displayCutout?.boundingRectTop
+            if (camera != null && !camera.isEmpty) {
+                params.x = camera.centerX() - metrics.bounds.centerX()
+                if (manualOffsetDp == null) {
+                    params.y = (camera.centerY() - params.height / 2).coerceAtLeast(0)
+                }
+            } else if (manualOffsetDp == null) {
+                val barHeight = insets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.statusBars()).top
+                if (barHeight > 0) params.y = ((barHeight - params.height) / 2).coerceAtLeast(0)
+            }
+        }
+        if (view.parent != null && (resized || params.x != oldX || params.y != oldY)) {
+            runCatching { wm.updateViewLayout(view, params) }
+                .onFailure { Timber.tag(LogTag).w(it, "Could not reposition Dynamic Island") }
+        }
+    }
+
+    private fun showOrUpdateOverlay(state: DisplayState) {
+        val wm = windowManager ?: return
+        val settings = state.settings
+        val playing = state.playing
+        val gifUri = settings.gifUri
+        val params = layoutParams ?: buildLayoutParams().also { layoutParams = it }
+        val view = overlayView ?: buildOverlayView().also { overlayView = it }
+        positionOverlay(view, params, settings)
         if (view.parent == null) {
-            params.y = yPx
             val added = runCatching { wm.addView(view, params) }
                 .onFailure { Timber.tag(LogTag).w(it, "Failed to add Dynamic Island overlay view") }
                 .isSuccess
             if (!added) return
-        } else if (params.y != yPx) {
-            params.y = yPx
-            runCatching { wm.updateViewLayout(view, params) }
+        }
+        // A drag only changes the window geometry. Leave media and animations untouched.
+        val previous = activeDisplay
+        activeDisplay = state
+        if (previous != null && previous.playing == playing && previous.settings.gifUri == gifUri) return
+        if (playing) {
+            waveView?.start()
+            if (coverJob == null) observeCover()
+        } else {
+            waveView?.stop()
+            finishGifTransition()
+            stopAnimation()
+            coverJob?.cancel()
+            coverJob = null
+            if (coverView?.drawable == null) {
+                coverView?.setImageResource(R.drawable.music_note)
+                coverView?.setColorFilter(Color.WHITE)
+            }
         }
 
         when {
@@ -252,11 +341,12 @@ class DynamicAnimeService : Service() {
                 stopAnimation()
                 currentDrawable = null
                 loadedUri = null
-                showFallbackIcon()
+                gifView?.setImageDrawable(null)
             }
             gifUri == loadedUri -> {
                 cancelGifLoad()
-                (currentDrawable as? Animatable)?.start()
+                val animation = currentDrawable as? Animatable
+                if (playing && animation?.isRunning == false) animation.start()
             }
             else -> loadGif(gifUri)
         }
@@ -264,12 +354,17 @@ class DynamicAnimeService : Service() {
 
     // Stops GIF animation and detaches the pill while keeping the decoded drawable cached for quick resume.
     private fun hideOverlay() {
+        activeDisplay = null
+        waveView?.stop()
+        coverJob?.cancel()
+        coverJob = null
+        coverView?.setImageDrawable(null)
         cancelGifLoad()
         finishGifTransition()
         stopAnimation()
         val view = overlayView ?: return
         if (view.parent != null) {
-            runCatching { windowManager?.removeView(view) }
+            runCatching { windowManager?.removeViewImmediate(view) }
         }
     }
 
@@ -278,6 +373,8 @@ class DynamicAnimeService : Service() {
         currentDrawable = null
         loadedUri = null
         overlayView = null
+        coverView = null
+        waveView = null
         gifView = null
         outgoingGifView = null
         layoutParams = null
@@ -309,7 +406,7 @@ class DynamicAnimeService : Service() {
         loadJob = scope.launch {
             val request = ImageRequest.Builder(this@DynamicAnimeService)
                 .data(uriString.toUri())
-                .size(dp(PillWidthDp), dp(PillHeightDp))
+                .size(dp(WidthRange.last), dp(HeightRange.last))
                 .scale(Scale.FILL)
                 .crossfade(false)
                 .allowHardware(false)
@@ -324,8 +421,9 @@ class DynamicAnimeService : Service() {
                 stopAnimation()
                 // Detach first so the old drawable keeps its new ImageView callback.
                 image.setImageDrawable(null)
-                outgoingGifView?.setImageDrawable(currentDrawable)
-                val animateSwap = currentDrawable != null
+                val playing = isMusicPlaying.value && screenOn.value
+                val animateSwap = playing && currentDrawable != null
+                if (animateSwap) outgoingGifView?.setImageDrawable(currentDrawable)
                 currentDrawable = drawable
                 loadedUri = uriString
                 image.clearColorFilter()
@@ -337,7 +435,7 @@ class DynamicAnimeService : Service() {
                     image.scaleY = 1.025f
                 }
                 image.setImageDrawable(drawable)
-                (drawable as? Animatable)?.start()
+                if (playing) (drawable as? Animatable)?.start() else stopAnimation()
                 if (animateSwap) {
                     image.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(150)
                         .withEndAction { outgoingGifView?.setImageDrawable(null) }
@@ -364,16 +462,32 @@ class DynamicAnimeService : Service() {
         }
     }
 
-    private fun showFallbackIcon() {
-        val image = gifView ?: return
-        val iconPad = dp(6)
-        image.setPadding(iconPad, iconPad, iconPad, iconPad)
-        image.scaleType = ImageView.ScaleType.FIT_CENTER
-        image.setImageResource(R.drawable.music_note)
-        image.setColorFilter(Color.WHITE)
+    private fun observeCover() {
+        val image = coverView ?: return
+        val metadata = playingMetadata ?: return
+        coverJob = scope.launch {
+            metadata.map { it?.thumbnailUrl }.distinctUntilChanged().collectLatest { url ->
+                image.setImageResource(R.drawable.music_note)
+                image.setColorFilter(Color.WHITE)
+                if (url.isNullOrBlank()) return@collectLatest
+                val size = dp(HeightRange.last) * 7 / 10
+                val request = ImageRequest.Builder(this@DynamicAnimeService)
+                    .data(url.resize(size, size))
+                    .size(size, size)
+                    .scale(Scale.FILL)
+                    .crossfade(false)
+                    .build()
+                val result = imageLoader.execute(request)
+                ensureActive()
+                if (result is SuccessResult) {
+                    image.clearColorFilter()
+                    image.setImageDrawable(result.image.asDrawable(resources))
+                }
+            }
+        }
     }
 
-    private fun buildLayoutParams(yPx: Int): WindowManager.LayoutParams {
+    private fun buildLayoutParams(): WindowManager.LayoutParams {
         val windowType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
@@ -381,8 +495,7 @@ class DynamicAnimeService : Service() {
             WindowManager.LayoutParams.TYPE_PHONE
         }
         return WindowManager.LayoutParams(
-            dp(PillWidthDp),
-            dp(PillHeightDp),
+            0, 0, // Sized by positionOverlay before attaching.
             windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -392,21 +505,18 @@ class DynamicAnimeService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = 0
-            y = yPx
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                setFitInsetsTypes(0)
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
     }
 
     private fun buildOverlayView(): View {
-        val pillHeight = dp(PillHeightDp)
-        val pillWidth = dp(PillWidthDp)
         val pill = FrameLayout(this).apply {
-            minimumWidth = pillWidth
-            minimumHeight = pillHeight
             background = GradientDrawable().apply {
-                cornerRadius = pillHeight / 2f
                 setColor(Color.BLACK)
             }
             clipToOutline = true
@@ -441,16 +551,27 @@ class DynamicAnimeService : Service() {
             pill.addView(image)
         }
 
-        pill.addView(ImageView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(12), dp(12), Gravity.END or Gravity.CENTER_VERTICAL)
-                .apply { marginEnd = dp(8) }
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setImageResource(R.drawable.mochy_notification)
-            setColorFilter(Color.WHITE)
-            alpha = 0.55f
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        val shade = Color.argb(112, 0, 0, 0)
+        pill.addView(View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(shade, Color.TRANSPARENT, shade),
+            )
         })
-        showFallbackIcon()
+        val cover = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.BLACK)
+            }
+            clipToOutline = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        coverView = cover
+        pill.addView(cover)
+        val wave = PlaybackWave(this)
+        waveView = wave
+        pill.addView(wave)
         return pill
     }
 
@@ -498,8 +619,18 @@ class DynamicAnimeService : Service() {
         const val MaxOffsetYDp = 80
         const val DefaultOffsetYDp = 8
 
-        private const val PillWidthDp = 136
-        private const val PillHeightDp = 48
+        const val PillWidthDp = 116
+        const val PillHeightDp = 40
+        val WidthRange = 96..208
+        val HeightRange = 32..56
+
+        private val preview = MutableStateFlow(false)
+
+        fun setPreview(active: Boolean) {
+            preview.value = active
+        }
+
+        private var playingMetadata: StateFlow<MediaMetadata?>? = null
 
         val isMusicPlaying = MutableStateFlow(false)
 
@@ -514,7 +645,8 @@ class DynamicAnimeService : Service() {
             runCatching { context.stopService(Intent(context, DynamicAnimeService::class.java)) }
         }
 
-        fun onPlaybackChanged(context: Context, playing: Boolean) {
+        fun onPlaybackChanged(context: MusicService, playing: Boolean) {
+            playingMetadata = if (playing) context.currentMediaMetadata else null
             isMusicPlaying.value = playing
             if (!playing) return
             if (!Settings.canDrawOverlays(context)) return
@@ -523,7 +655,49 @@ class DynamicAnimeService : Service() {
         }
 
         fun onMusicServiceDestroyed() {
+            playingMetadata = null
             isMusicPlaying.value = false
         }
+    }
+}
+
+// Decorative playback indicator. Only this small view redraws, at most 12.5 times per second.
+private class PlaybackWave(context: Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private var running = false
+    private val tick = Runnable { invalidate() }
+
+    fun start() {
+        if (running) return
+        running = true
+        invalidate()
+    }
+
+    fun stop() {
+        if (!running) return
+        running = false
+        removeCallbacks(tick)
+        invalidate()
+    }
+
+    override fun onDetachedFromWindow() {
+        stop()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val phase = if (running) SystemClock.uptimeMillis() / 160.0 else 0.0
+        val spacing = width / 5f
+        paint.strokeWidth = spacing * 0.58f
+        for (bar in 0 until 5) {
+            val x = (bar + 0.5f) * spacing
+            val half = height * (0.26f + 0.15f * sin(phase + bar * 1.4).toFloat())
+            canvas.drawLine(x, height / 2f - half, x, height / 2f + half, paint)
+        }
+        removeCallbacks(tick)
+        if (running) postDelayed(tick, 80L)
     }
 }

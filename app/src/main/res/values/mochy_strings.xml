@@ -1310,7 +1310,7 @@
     <string name="menu_choose_version">Choose different version</string>
     <string name="menu_choose_version_desc">Wrong recording? Pick the right one from a list</string>
     <string name="dynamic_anime_title">Dynamic Island GIF</string>
-    <string name="dynamic_anime_desc">Show a dancing anime GIF pill at the top while playing in the background</string>
+    <string name="dynamic_anime_desc">Show cover art and a playback indicator over your GIF while music plays in the background.</string>
     <string name="dynamic_anime_channel">Dynamic Island GIF</string>
     <string name="dynamic_anime_notif_title">Dynamic Island GIF active</string>
     <string name="dynamic_anime_notif_text">Dancing while music plays in the background</string>
@@ -1324,6 +1324,10 @@
     <string name="dynamic_anime_picker_error">Could not open the file picker.</string>
     <string name="dynamic_anime_read_error">Could not keep access to some GIFs.</string>
     <string name="dynamic_anime_save_error">Could not save the GIF selection.</string>
+    <string name="dynamic_anime_preview">Live preview</string>
+    <string name="dynamic_anime_width">Width</string>
+    <string name="dynamic_anime_height">Height</string>
+    <string name="dynamic_anime_auto_position">Align with the front camera</string>
     <string name="dynamic_anime_offset_y">Vertical position (Y)</string>
     <string name="dynamic_anime_dp">%1$ddp</string>
     <string name="dynamic_anime_clear_gif">Clear GIF</string>

@@ -5,10 +5,12 @@ package com.mochyy.mochymusic.ui.screens.gesture
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +30,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -36,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -49,16 +54,16 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.request.crossfade
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.constants.DynamicAnimeAutoPositionKey
 import com.mochyy.mochymusic.constants.DynamicAnimeEnabledKey
 import com.mochyy.mochymusic.constants.DynamicAnimeCurrentIndexKey
 import com.mochyy.mochymusic.constants.DynamicAnimeGifListKey
 import com.mochyy.mochymusic.constants.DynamicAnimeGifUriKey
+import com.mochyy.mochymusic.constants.DynamicAnimeHeightKey
+import com.mochyy.mochymusic.constants.DynamicAnimeWidthKey
 import com.mochyy.mochymusic.constants.DynamicAnimeOffsetYKey
 import com.mochyy.mochymusic.floating.DynamicAnimeService
 import com.mochyy.mochymusic.floating.dynamicAnimeGifs
@@ -72,6 +77,8 @@ import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.rememberAllowedSwitch
 import com.mochyy.mochymusic.utils.rememberPreference
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -82,7 +89,6 @@ import kotlin.math.roundToInt
 @Composable
 internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
     val (enabled, onEnabled) = rememberAllowedSwitch(
         key = DynamicAnimeEnabledKey,
         isAllowed = Settings::canDrawOverlays,
@@ -114,12 +120,13 @@ internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
             }
         }
     }
-    val (offsetYDp, onOffsetYDp) = rememberPreference(
-        DynamicAnimeOffsetYKey,
-        defaultValue = DynamicAnimeService.DefaultOffsetYDp,
-    )
-    val clampedOffsetY = offsetYDp.coerceIn(DynamicAnimeService.MinOffsetYDp, DynamicAnimeService.MaxOffsetYDp)
-    var lastTick by remember { mutableIntStateOf(clampedOffsetY / 4) }
+    var preview by remember(enabled) { mutableStateOf(false) }
+    if (enabled && preview) {
+        LifecycleResumeEffect(Unit) {
+            DynamicAnimeService.setPreview(true)
+            onPauseOrDispose { DynamicAnimeService.setPreview(false) }
+        }
+    }
 
     LaunchedEffect(enabled) {
         if (enabled && Settings.canDrawOverlays(context)) {
@@ -149,8 +156,6 @@ internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
             prefs[DynamicAnimeCurrentIndexKey] = prefs.dynamicAnimeIndex(previous)
         }
     }
-
-    val rangeSpan = (DynamicAnimeService.MaxOffsetYDp - DynamicAnimeService.MinOffsetYDp).toFloat()
 
     Column(modifier = modifier.fillMaxWidth()) {
         LabCard(padding = 20.dp) {
@@ -209,19 +214,27 @@ internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
                                     }
                                     .then(if (selected) Modifier.border(2.dp, Color.White, shape) else Modifier),
                             ) {
-                                AsyncImage(
-                                    model = remember(context, gif, previewSize) {
-                                        ImageRequest.Builder(context)
-                                            .data(gif.toUri())
-                                            .size(previewSize)
-                                            .crossfade(150)
-                                            .allowHardware(false)
-                                            .build()
-                                    },
-                                    contentDescription = fileName,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.matchParentSize(),
-                                )
+                                val thumbnail by produceState<ImageBitmap?>(null, gif, previewSize) {
+                                    value = withContext(Dispatchers.IO) {
+                                        readGifThumbnail(context, gif, previewSize)
+                                    }
+                                }
+                                val frame = thumbnail
+                                if (frame != null) {
+                                    Image(
+                                        bitmap = frame,
+                                        contentDescription = fileName,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.matchParentSize(),
+                                    )
+                                } else {
+                                    Icon(
+                                        painter = painterResource(R.drawable.image),
+                                        contentDescription = fileName,
+                                        tint = Color.White,
+                                        modifier = Modifier.align(Alignment.Center),
+                                    )
+                                }
                                 if (selected) {
                                     Icon(
                                         painter = painterResource(R.drawable.check),
@@ -271,24 +284,84 @@ internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
 
         Spacer(Modifier.height(11.dp))
 
-        CustomiseSliderCard(
-            title = stringResource(R.string.dynamic_anime_offset_y),
-            valueText = stringResource(R.string.dynamic_anime_dp, clampedOffsetY),
-            startLabel = stringResource(R.string.dynamic_anime_dp, DynamicAnimeService.MinOffsetYDp),
-            endLabel = stringResource(R.string.dynamic_anime_dp, DynamicAnimeService.MaxOffsetYDp),
-            fraction = (clampedOffsetY - DynamicAnimeService.MinOffsetYDp) / rangeSpan,
-            onFractionChange = { fraction ->
-                val next = (DynamicAnimeService.MinOffsetYDp + fraction * rangeSpan).roundToInt()
-                    .coerceIn(DynamicAnimeService.MinOffsetYDp, DynamicAnimeService.MaxOffsetYDp)
-                val tick = next / 4
-                if (tick != lastTick) {
-                    lastTick = tick
-                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                }
-                onOffsetYDp(next)
-            },
-            enabled = enabled,
+        val (autoPosition, setAutoPosition) = rememberPreference(DynamicAnimeAutoPositionKey, true)
+        LabCard(padding = 20.dp) {
+            LabToggleRow(
+                title = stringResource(R.string.dynamic_anime_preview),
+                checked = preview,
+                onCheckedChange = { preview = it },
+                enabled = enabled,
+            )
+            LabToggleRow(
+                title = stringResource(R.string.dynamic_anime_auto_position),
+                checked = autoPosition,
+                onCheckedChange = setAutoPosition,
+                enabled = enabled,
+            )
+        }
+        IslandSlider(
+            stringResource(R.string.dynamic_anime_width), DynamicAnimeWidthKey,
+            DynamicAnimeService.PillWidthDp, DynamicAnimeService.WidthRange, enabled,
         )
+        IslandSlider(
+            stringResource(R.string.dynamic_anime_height), DynamicAnimeHeightKey,
+            DynamicAnimeService.PillHeightDp, DynamicAnimeService.HeightRange, enabled,
+        )
+        if (!autoPosition) {
+            IslandSlider(
+                stringResource(R.string.dynamic_anime_offset_y), DynamicAnimeOffsetYKey,
+                DynamicAnimeService.DefaultOffsetYDp,
+                DynamicAnimeService.MinOffsetYDp..DynamicAnimeService.MaxOffsetYDp, enabled,
+            )
+        }
+    }
+}
+
+@Composable
+private fun IslandSlider(
+    title: String,
+    key: androidx.datastore.preferences.core.Preferences.Key<Int>,
+    defaultDp: Int,
+    range: IntRange,
+    enabled: Boolean,
+) {
+    val (saved, save) = rememberPreference(key, defaultDp)
+    val value = saved.coerceIn(range)
+    val span = (range.last - range.first).toFloat()
+    val haptic = LocalHapticFeedback.current
+    Spacer(Modifier.height(11.dp))
+    CustomiseSliderCard(
+        title = title,
+        valueText = stringResource(R.string.dynamic_anime_dp, value),
+        startLabel = stringResource(R.string.dynamic_anime_dp, range.first),
+        endLabel = stringResource(R.string.dynamic_anime_dp, range.last),
+        fraction = (value - range.first) / span,
+        onFractionChange = { fraction ->
+            val next = (range.first + fraction * span).roundToInt().coerceIn(range)
+            if (next / 4 != value / 4) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            save(next)
+        },
+        enabled = enabled,
+    )
+}
+
+// Decode just the first frame so a row of saved GIFs never animates in settings.
+private fun readGifThumbnail(context: Context, gif: String, size: Int): ImageBitmap? {
+    val uri = gif.toUri()
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    return try {
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null
+        options.inJustDecodeBounds = false
+        val ratio = maxOf(options.outWidth, options.outHeight) / size.coerceAtLeast(1)
+        options.inSampleSize = Integer.highestOneBit(ratio.coerceAtLeast(1))
+        context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, options)?.asImageBitmap()
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: SecurityException) {
+        null
     }
 }
 
