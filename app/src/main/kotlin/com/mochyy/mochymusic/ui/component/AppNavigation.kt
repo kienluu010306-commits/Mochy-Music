@@ -127,8 +127,7 @@ private fun owningTabRoute(currentRoute: String?, navigationItems: List<Screens>
 
 // the tab the page on screen belongs to, the nearest tab page under it in the back stack, remembering the last tab from the route alone kept the wrong tab lit for pages no tab claims and reset to home wehn the bar left the screen
 fun owningTab(backStack: List<NavBackStackEntry>, navigationItems: List<Screens>): String {
-    val tabRoutes = navigationItems.mapTo(HashSet()) { it.route }
-    backStack.asReversed().firstOrNull { it.destination.route in tabRoutes }
+    backStack.asReversed().firstOrNull { entry -> navigationItems.any { it.route == entry.destination.route } }
         ?.destination?.route
         ?.let { return it }
     // a stack without a tab page under it (a deep link): go by the route, else the first tab
@@ -311,7 +310,8 @@ internal fun RowScope.NavTab(
 
     // Both icons stay loaded, so lighting a tab never shows an empty frame while its filled icon loads.
     val unlitIcon = coil3.compose.rememberAsyncImagePainter(model = screen.iconIdInactive)
-    val litIcon = coil3.compose.rememberAsyncImagePainter(model = screen.iconIdActive)
+    val litIcon = if (screen.iconIdInactive == screen.iconIdActive) unlitIcon
+        else coil3.compose.rememberAsyncImagePainter(model = screen.iconIdActive)
     val iconSize = if (screen == Screens.Home || screen == Screens.Search) 22.dp else 24.dp
 
     Box(
@@ -347,6 +347,8 @@ private fun TabIcons(
     iconSize: androidx.compose.ui.unit.Dp,
     lit: () -> Float,
 ) {
+    // Search uses one glyph in both states. Fade its brightness without a second draw layer.
+    val singleIcon = screen.iconIdInactive == screen.iconIdActive
     Box(contentAlignment = Alignment.Center) {
         Icon(
             painter = unlitIcon,
@@ -355,11 +357,12 @@ private fun TabIcons(
             modifier = Modifier
                 .size(iconSize)
                 .graphicsLayer {
-                    alpha = UnlitIconAlpha * (1f - lit())
+                    alpha = if (singleIcon) UnlitIconAlpha + (1f - UnlitIconAlpha) * lit()
+                        else UnlitIconAlpha * (1f - lit())
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
         )
-        Icon(
+        if (!singleIcon) Icon(
             painter = litIcon,
             contentDescription = null,
             tint = Color.White,

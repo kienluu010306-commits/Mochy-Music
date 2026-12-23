@@ -439,7 +439,17 @@ fun SearchScreen(
                         )
                     }
                 } else {
-                    null
+                    {
+                        com.mochyy.mochymusic.ui.player.menu.SongAssistantButton { term ->
+                            if (localOnlySearch && selected == null) {
+                                active = true
+                                query = TextFieldValue(term, androidx.compose.ui.text.TextRange(term.length))
+                            } else {
+                                focusManager.clearFocus()
+                                navController.navigate(searchRoute(term, selected?.first))
+                            }
+                        }
+                    }
                 },
                 focusRequester = focusRequester,
                 onFocusChanged = { focused ->

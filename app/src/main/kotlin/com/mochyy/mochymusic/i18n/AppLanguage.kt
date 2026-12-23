@@ -23,6 +23,8 @@ private val migratedToPlatformKey = booleanPreferencesKey("appLanguageMigratedTo
 private const val FastPrefsName = "app_language_fast"
 private const val FastMigratedKey = "migrated_platform"
 private const val FastSelectionKey = "selection"
+private const val VietnameseDefaultApplied = "uikie_default_vi"
+private const val VietnameseTag = "vi"
 
 internal fun resolveUiLocale(selection: String?, system: Locale): Locale {
     val selected = selection
@@ -74,8 +76,8 @@ object AppLanguage {
 
     // skip blocking datastore reads once migration has run so cold start stays off keystore decryption
     fun initialize(application: Application) {
+        val fast = application.getSharedPreferences(FastPrefsName, Context.MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val fast = application.getSharedPreferences(FastPrefsName, Context.MODE_PRIVATE)
             if (!fast.getBoolean(FastMigratedKey, false)) {
                 val prefs = runBlocking(Dispatchers.IO) { application.dataStore.data.first() }
                 if (prefs[migratedToPlatformKey] != true) {
@@ -90,6 +92,19 @@ object AppLanguage {
                 }
                 fast.edit().putBoolean(FastMigratedKey, true).apply()
             }
+        }
+        // Seed the UI once after migration. Later choices, including system language, win.
+        if (!fast.getBoolean(VietnameseDefaultApplied, false)) {
+            val editor = fast.edit()
+            if (selection(application) == SYSTEM_DEFAULT) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    application.getSystemService(LocaleManager::class.java).applicationLocales =
+                        LocaleList.forLanguageTags(VietnameseTag)
+                } else {
+                    editor.putString(FastSelectionKey, VietnameseTag)
+                }
+            }
+            editor.putBoolean(VietnameseDefaultApplied, true).apply()
         }
         refreshApplicationResources(application)
     }

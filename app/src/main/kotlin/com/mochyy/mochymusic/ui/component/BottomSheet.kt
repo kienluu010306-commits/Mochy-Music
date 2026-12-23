@@ -940,6 +940,7 @@ class BottomSheetState(
         private set
 
     val value: Dp get() = if (isHeld) heldAt else animatable.value
+    val isSettling: Boolean get() = animatable.isRunning
 
     val isDismissed by derivedStateOf {
         value == dismissedBound

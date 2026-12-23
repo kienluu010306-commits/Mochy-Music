@@ -227,7 +227,17 @@ fun SearchSidePane(
                         )
                     }
                 } else {
-                    null
+                    {
+                        com.mochyy.mochymusic.ui.player.menu.SongAssistantButton { query ->
+                            focusManager.clearFocus()
+                            if (localOnlySearch) {
+                                onQueryChange(TextFieldValue(query, androidx.compose.ui.text.TextRange(query.length)))
+                            } else navController.navigate(searchRoute(query, selected?.first)) {
+                                popUpTo(Screens.Search.route)
+                                launchSingleTop = true
+                            }
+                        }
+                    }
                 },
                 focusRequester = focusRequester,
             )

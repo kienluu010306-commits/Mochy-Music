@@ -77,6 +77,8 @@ import androidx.compose.animation.core.spring
 import com.mochyy.mochymusic.ui.component.lookScreen
 import com.mochyy.mochymusic.ui.component.lookTransitionGlitch
 import androidx.compose.ui.draw.drawWithCache
+import com.mochyy.mochymusic.ui.utils.highRefreshDuringMotion
+import com.mochyy.mochymusic.ui.utils.preferredMode
 import com.mochyy.mochymusic.ui.utils.isWideLayout
 import com.mochyy.mochymusic.link.isTelevision
 import com.mochyy.mochymusic.ui.utils.stableSystemBars
@@ -239,6 +241,7 @@ import timber.log.Timber
 import javax.inject.Inject
 
 private val NavigationSlide = tween<androidx.compose.ui.unit.IntOffset>(200, easing = FastOutSlowInEasing)
+private val TabFade = tween<Float>(180, easing = FastOutSlowInEasing)
 private val NavigationFade = tween<Float>(200, easing = FastOutSlowInEasing)
 
 private const val BackgroundZoomOnExpand = true
@@ -593,31 +596,14 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(enableHighRefreshRate) {
             val window = this@MainActivity.window
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val layoutParams = window.attributes
-                if (enableHighRefreshRate) {
-                    layoutParams.preferredDisplayModeId = highRefreshModeId()
-                } else {
-                    val modes = window.windowManager.defaultDisplay.supportedModes
-                    val mode60 = modes.firstOrNull { kotlin.math.abs(it.refreshRate - 60f) < 1f }
-                        ?: modes.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
-
-                    if (mode60 != null) {
-                        layoutParams.preferredDisplayModeId = mode60.modeId
-                    }
-                }
-                window.attributes = layoutParams
-            } else {
-                val params = window.attributes
-                if (enableHighRefreshRate) {
-                    params.preferredRefreshRate = 0f
-                    params.preferredDisplayModeId = highRefreshModeId()
-                } else {
-                    params.preferredRefreshRate = 60f
-                    params.preferredDisplayModeId = 0
-                }
-                window.attributes = params
-            }
+            @Suppress("DEPRECATION")
+            val mode = runCatching {
+                window.windowManager.defaultDisplay.preferredMode(enableHighRefreshRate)
+            }.getOrNull()
+            val params = window.attributes
+            params.preferredDisplayModeId = mode?.modeId ?: 0
+            params.preferredRefreshRate = if (mode == null && !enableHighRefreshRate) 60f else 0f
+            window.attributes = params
         }
 
         val useDarkTheme = ForceDarkTheme
@@ -702,6 +688,17 @@ class MainActivity : ComponentActivity() {
 
                 val navigationItems = remember {
                         Screens.MainScreens
+                }
+                // Read this only from the backdrop draw pass. Hold the last capture while
+                // two tab pages overlap, then record the settled page once.
+                val visiblePages = navController.visibleEntries.collectAsState()
+                val switchingTabs = remember(visiblePages, navigationItems) {
+                    derivedStateOf {
+                        val pages = visiblePages.value
+                        pages.size > 1 && pages.count { page ->
+                            navigationItems.any { it.route == page.destination.route }
+                        } > 1
+                    }
                 }
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                 // flipped in Experimental while the app is open: it starts (or stops) turning right away
@@ -1313,6 +1310,7 @@ class MainActivity : ComponentActivity() {
                             },
                             modifier = Modifier
                                 .fillMaxSize()
+                                .highRefreshDuringMotion(navController, enableHighRefreshRate)
                                 .nestedScroll(chromeScrollCollapse.nestedScrollConnection)
                                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                         ) {
@@ -1378,7 +1376,8 @@ class MainActivity : ComponentActivity() {
                                                         !isHiddenChromeRoute(navController.currentDestination?.route) &&
                                                         // keep the same capture through the visible part of the swipe, including a reversed drag
                                                         (!glassState.hasBackdropContent ||
-                                                            (!chromeCapturePaused.value && !this@SharedTransitionLayout.isTransitionActive))
+                                                            (!chromeCapturePaused.value && !switchingTabs.value &&
+                                                                !this@SharedTransitionLayout.isTransitionActive))
                                                 },
                                             )
                                     ) {
@@ -1434,14 +1433,16 @@ class MainActivity : ComponentActivity() {
                                             else -> Screens.Home
                                         }.route,
 
-                                        // each page slides by the tab it belongs to not its own route, so an album open in the library moves like the library when you switch tabs
+                                        // Crossfade between tabs. Keep directional slides for deeper pages.
                                         enterTransition = {
                                             defaultMotionEnter {
                                                 val stack = navController.currentBackStack.value
                                                 val currentRouteIndex = tabOwnership.indexOf(targetState, stack)
                                                 val previousRouteIndex = tabOwnership.indexOf(initialState, stack)
 
-                                                if (currentRouteIndex == -1 || currentRouteIndex >= previousRouteIndex)
+                                                if (currentRouteIndex >= 0 && previousRouteIndex >= 0 && currentRouteIndex != previousRouteIndex) {
+                                                    fadeIn(TabFade)
+                                                } else if (currentRouteIndex == -1 || currentRouteIndex >= previousRouteIndex)
                                                     slideInHorizontally(NavigationSlide) { it / 24 } + fadeIn(NavigationFade)
                                                 else
                                                     slideInHorizontally(NavigationSlide) { -it / 24 } + fadeIn(NavigationFade)
@@ -1454,7 +1455,9 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(initialState, stack)
                                                 val targetRouteIndex = tabOwnership.indexOf(targetState, stack)
 
-                                                if (targetRouteIndex == -1 || targetRouteIndex >= currentRouteIndex)
+                                                if (currentRouteIndex >= 0 && targetRouteIndex >= 0 && currentRouteIndex != targetRouteIndex) {
+                                                    fadeOut(TabFade)
+                                                } else if (targetRouteIndex == -1 || targetRouteIndex >= currentRouteIndex)
                                                     slideOutHorizontally(NavigationSlide) { -it / 24 } + fadeOut(NavigationFade)
                                                 else
                                                     slideOutHorizontally(NavigationSlide) { it / 24 } + fadeOut(NavigationFade)
@@ -1467,7 +1470,9 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(targetState, stack)
                                                 val previousRouteIndex = tabOwnership.indexOf(initialState, stack)
 
-                                                if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex)
+                                                if (currentRouteIndex >= 0 && previousRouteIndex >= 0 && currentRouteIndex != previousRouteIndex) {
+                                                    fadeIn(TabFade)
+                                                } else if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex)
                                                     slideInHorizontally(NavigationSlide) { it / 24 } + fadeIn(NavigationFade)
                                                 else
                                                     slideInHorizontally(NavigationSlide) { -it / 24 } + fadeIn(NavigationFade)
@@ -1480,7 +1485,9 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(initialState, stack)
                                                 val targetRouteIndex = tabOwnership.indexOf(targetState, stack)
 
-                                                if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex)
+                                                if (currentRouteIndex >= 0 && targetRouteIndex >= 0 && currentRouteIndex != targetRouteIndex) {
+                                                    fadeOut(TabFade)
+                                                } else if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex)
                                                     slideOutHorizontally(NavigationSlide) { -it / 24 } + fadeOut(NavigationFade)
                                                 else
                                                     slideOutHorizontally(NavigationSlide) { it / 24 } + fadeOut(NavigationFade)
@@ -1599,21 +1606,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
-    }
-
-    // fastest mode at the current screen size; android 15+ needs it too, left alone it kept lyrics and the turntable at 60hz on 120hz phones
-    @Suppress("DEPRECATION")
-    private fun highRefreshModeId(): Int {
-        return try {
-            val display = window.windowManager.defaultDisplay
-            val current = display.mode
-            display.supportedModes
-                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
-                .maxByOrNull { it.refreshRate }
-                ?.modeId ?: 0
-        } catch (e: Exception) {
-            0
         }
     }
 

@@ -132,6 +132,7 @@ fun PlayerActionMenu(
     val isAutoplaySong = queue.items.getOrNull(queue.currentIndex)?.isAutoplay == true
     val (aiFilterOff) = rememberPreference(DisableAiFilterKey, defaultValue = false)
 
+    var showAssistant by remember { mutableStateOf(false) }
     var showChoosePlaylistDialog by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var showAudioDevices by remember { mutableStateOf(false) }
@@ -220,6 +221,13 @@ fun PlayerActionMenu(
                 }
 
                 Spacer(modifier = Modifier.height(SheetHeaderGap))
+
+                MenuRow(
+                    icon = R.drawable.sparks,
+                    title = stringResource(R.string.song_assistant),
+                    onClick = { showAssistant = true },
+                )
+                Spacer(modifier = Modifier.height(SectionGap))
 
                 // while steering a desktop, phone or tv, keep the phone's sheet design but show only the items that apply to the steered player
                 if (steered != null) {
@@ -631,6 +639,18 @@ fun PlayerActionMenu(
                 ModuleMenuRows(currentMetadata, onDismiss, onOpenRoute, onCustomise = { showSkinCustomise = true })
                 }
             }
+    }
+
+    if (showAssistant) {
+        SongAssistantDialog(
+            onDismiss = { showAssistant = false },
+            onSearch = onOpenRoute?.let { open ->
+                { query: String ->
+                    onDismiss()
+                    open(com.mochyy.mochymusic.ui.screens.search.searchRoute(query))
+                }
+            },
+        )
     }
 
     // Outside the menu surface, like the sheets below: the picker is a sheet of its own.

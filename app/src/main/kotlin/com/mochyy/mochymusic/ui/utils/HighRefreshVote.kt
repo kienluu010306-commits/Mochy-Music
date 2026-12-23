@@ -1,20 +1,84 @@
 package com.mochyy.mochymusic.ui.utils
 
 import android.os.Build
+import android.os.SystemClock
+import android.view.Display
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
+import androidx.navigation.NavController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mochyy.mochymusic.constants.EnableHighRefreshRateKey
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+
+// Keep the window and the Android 15 frame vote on the same physical resolution.
+internal fun Display.preferredMode(highRefresh: Boolean): Display.Mode? {
+    val current = mode
+    val compatible = supportedModes.filter {
+        it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+    }
+    return if (highRefresh) compatible.maxByOrNull { it.refreshRate }
+    else compatible.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
+}
+
+@Composable
+internal fun Modifier.highRefreshDuringMotion(navController: NavController, enabled: Boolean): Modifier {
+    if (!enabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return this
+    val view = LocalView.current
+    val motion = remember(view) { MotionWindow(view) }
+    DisposableEffect(motion) {
+        onDispose { view.removeCallbacks(motion) }
+    }
+    LaunchedEffect(navController, motion) {
+        // Skip the initial destination. Allow the 200 ms tab animation one extra frame.
+        navController.currentBackStackEntryFlow.drop(1).collect { motion.extend(220L) }
+    }
+    HighRefreshWhile { motion.active }
+    return nestedScroll(motion)
+}
+
+// Observe actual scroll deltas, including flings. Keep one timer per burst, not one per frame.
+private class MotionWindow(private val view: View) : NestedScrollConnection, Runnable {
+    var active by mutableStateOf(false)
+        private set
+    private var untilMs = 0L
+
+    fun extend(durationMs: Long) {
+        untilMs = maxOf(untilMs, SystemClock.uptimeMillis() + durationMs)
+        if (!active) {
+            active = true
+            view.postDelayed(this, durationMs)
+        }
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (consumed != Offset.Zero) extend(80L)
+        return Offset.Zero
+    }
+
+    override fun run() {
+        val remaining = untilMs - SystemClock.uptimeMillis()
+        if (remaining > 0) view.postDelayed(this, remaining) else active = false
+    }
+}
 
 // asks android 15+ for the top refresh rate while active() holds; there a screen moving with no finger on it falls to 60hz (docs/notes/performance.md)
 @Composable
@@ -48,7 +112,7 @@ fun HighRefreshWhile(active: () -> Boolean) {
 private class HighRateVoter(root: ViewGroup) {
     private val pixel = VoterPixel(root.context, this).apply {
         // the screen's own top rate: the "high" category is only 90 on some 120 hz phones (redmi note 13 pro), and 90 on a 120 hz panel judders
-        requestedFrameRate = root.display?.supportedModes?.maxOfOrNull { it.refreshRate }
+        requestedFrameRate = root.display?.preferredMode(highRefresh = true)?.refreshRate
             ?.takeIf { it > 0f } ?: View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }

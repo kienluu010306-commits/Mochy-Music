@@ -600,7 +600,9 @@ private fun PlayerSheet(
     // keep sheet visibility as a state object so frame 1 of opening skips recomposing the player root
     val sheetShowingState = remember(state) { derivedStateOf { state.progress > 0f } }
 
-    com.mochyy.mochymusic.ui.utils.HighRefreshWhile { sheetShowingState.value && transportStateHolder.value.isPlaying }
+    com.mochyy.mochymusic.ui.utils.HighRefreshWhile {
+        state.isHeld || state.isSettling || (sheetShowingState.value && transportStateHolder.value.isPlaying)
+    }
 
     // Settings > Customise > Gesture: a swipe down anywhere on the open player closes it (#121)
     val (swipeDownAnywhere) = rememberPreference(

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.mochyy.mochymusic.LocalDatabase
+import com.mochyy.mochymusic.playback.voice.songKey
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.db.entities.Playlist
 import com.mochyy.mochymusic.ui.component.CreatePlaylistDialog
@@ -281,7 +282,7 @@ fun AddToPlaylistDialog(
                         currentOnDismiss()
                     },
                 ) {
-                    AddToPlaylistContent(playlists = playlists, onPick = pick)
+                    AddToPlaylistContent(playlists = playlists, initialQuery = initialTextFieldValue.orEmpty(), onPick = pick)
                 }
             onDispose {
                 if (!closed) sheet[0]?.dismiss()
@@ -358,9 +359,10 @@ fun AddToPlaylistDialog(
 @Composable
 private fun AddToPlaylistContent(
     playlists: State<List<Playlist>>,
+    initialQuery: String,
     onPick: (Playlist) -> Unit,
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initialQuery) }
     val all = playlists.value
 
     // recents are the playlists touched last, only worth a section of their own once there are more playlists than it would show, with few one list is simpler
@@ -368,7 +370,10 @@ private fun AddToPlaylistContent(
         remember(all, query) {
             val needle = query.trim()
             if (needle.isNotEmpty()) {
-                val hits = all.filter { it.playlist.name.contains(needle, ignoreCase = true) }
+                val hits = if (initialQuery.isNotBlank()) {
+                    val normalized = needle.songKey()
+                    all.filter { it.title.songKey().contains(normalized) }
+                } else all.filter { it.playlist.name.contains(needle, ignoreCase = true) }
                 Sections(recents = emptyList(), rest = hits, searching = true)
             } else if (all.size > RecentCount) {
                 val recents =

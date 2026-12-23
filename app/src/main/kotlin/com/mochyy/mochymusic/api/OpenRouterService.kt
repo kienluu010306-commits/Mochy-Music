@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.api
 
+import com.mochyy.mochymusic.playback.voice.SongCommand
+import com.mochyy.mochymusic.utils.await
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -27,6 +29,51 @@ object OpenRouterService {
             .build()
     }
     private val JSON = "application/json; charset=utf-8".toMediaType()
+
+    // Only the text the user explicitly submits is sent. No listening history, IDs or playlist inventory.
+    internal suspend fun suggestCommand(
+        text: String,
+        providerId: String,
+        apiKey: String,
+        baseUrl: String,
+        model: String,
+    ): SongCommand? = withContext(Dispatchers.IO) {
+        val provider = TranslationProviders.of(providerId)
+        require(provider.isAi && provider.id == providerId && (!provider.needsKey || apiKey.isNotBlank()))
+        val url = requireNotNull(TranslationProviders.chatUrl(providerId, baseUrl).toHttpUrlOrNull())
+        require(TranslationProviders.allowsUrl(url))
+        val instruction = """
+            Interpret a music request. Return one JSON object with "action" and "value" strings only.
+            favorite: like the currently selected song. playlist: add it to the exact playlist named in the request.
+            search: return one short title and artist or a useful music search query for a mood or lyric clue.
+            none: unsupported, ambiguous, negative or destructive request. Never invent a playlist name.
+            The value is the playlist name or search query, otherwise an empty string.
+        """.trimIndent()
+        val payload = JSONObject().apply {
+            model.trim().ifBlank { provider.defaultModel }.takeIf { it.isNotBlank() }?.let { put("model", it) }
+            put("messages", JSONArray()
+                .put(JSONObject().put("role", "system").put("content", instruction))
+                .put(JSONObject().put("role", "user").put("content", text.take(500))))
+            put("max_tokens", 160)
+        }
+        val request = Request.Builder().url(url).apply {
+            if (apiKey.isNotBlank() && providerId != "Ollama") header("Authorization", "Bearer ${apiKey.trim()}")
+        }.post(payload.toString().toRequestBody(JSON)).build()
+        client.newCall(request).apply { timeout().timeout(25, TimeUnit.SECONDS) }.await().use { response ->
+            check(response.isSuccessful)
+            val content = JSONObject(requireNotNull(response.body).string())
+                .getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+            val result = JSONObject(content.trim().removePrefix("```json").removeSuffix("```").trim())
+            val value = (result.opt("value") as? String)?.trim().orEmpty()
+            if (value.length > 200 || value.any { it.isISOControl() }) return@use null
+            when (result.optString("action")) {
+                "favorite" -> SongCommand.Favorite
+                "playlist" -> SongCommand.Playlist(value)
+                "search" -> if (value.isNotEmpty()) SongCommand.Search(value) else null
+                else -> null
+            }
+        }
+    }
 
     suspend fun translate(
         text: String,

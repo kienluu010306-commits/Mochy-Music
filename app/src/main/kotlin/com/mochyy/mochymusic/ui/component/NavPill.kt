@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.ui.theme.LookShapes
 import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.utils.smoothFrames
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -87,11 +88,18 @@ internal class NavPillState(initial: Int) {
     }
 
     // the new tab's page is built on the frame the pill is moving, so its springs run on capped frames and glide through that instead of jumping
-    suspend fun moveTo(target: Float) = smoothFrames {
-        val movingRight = target > (start.value + end.value) / 2f
-        launch { start.animateTo(target, if (movingRight) NavHighlightTrail else NavHighlightLead) }
-        end.animateTo(target, if (movingRight) NavHighlightLead else NavHighlightTrail)
+    suspend fun moveTo(target: Float) {
+        // Press, release and navigation can all point at the same tab. Keep the first spring.
+        if (start.headingTo(target) && end.headingTo(target)) return
+        smoothFrames {
+            val movingRight = target > (start.value + end.value) / 2f
+            launch { start.animateTo(target, if (movingRight) NavHighlightTrail else NavHighlightLead) }
+            end.animateTo(target, if (movingRight) NavHighlightLead else NavHighlightTrail)
+        }
     }
+
+    private fun Animatable<Float, *>.headingTo(target: Float): Boolean =
+        targetValue == target && (isRunning || value == target)
 }
 
 /** the pill for a bar, following [selectedIndex]: it fades out when no tab is lit and back in where it belongs */
@@ -109,7 +117,7 @@ internal fun rememberNavPill(selectedIndex: Int): NavPillState {
             pill.start.snapTo(target)
             pill.end.snapTo(target)
         }
-        launch { smoothFrames { pill.shown.animateTo(1f, tween(200)) } }
+        if (pill.shown.value < 1f) launch { smoothFrames { pill.shown.animateTo(1f, tween(200)) } }
         pill.moveTo(target)
     }
     return pill
@@ -157,16 +165,19 @@ private fun Modifier.navPillGesture(
     pointerInput(pill, tabCount, haptics) {
         if (tabCount == 0) return@pointerInput
         coroutineScope {
+            var settle: Job? = null
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                settle?.cancel()
                 val slot = size.width.toFloat() / tabCount
                 fun tabAt(x: Float) = (x / slot - 0.5f).coerceIn(0f, tabCount - 1f)
                 launch { smoothFrames { pill.lift.animateTo(1f, PillRise) } }
-                launch { pill.moveTo(tabAt(down.position.x)) }
+                val pressedTab = tabAt(down.position.x).roundToInt()
+                launch { pill.moveTo(pressedTab.toFloat()) }
                 var dragging = false
                 var travel = 0f
                 var x = down.position.x
-                var hoveredTab = tabAt(x).roundToInt()
+                var hoveredTab = pressedTab
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -186,17 +197,21 @@ private fun Modifier.navPillGesture(
                             hoveredTab = over
                             haptics.play(HapticCue.TICK)
                         }
-                        launch { pill.moveTo(pos) }
+                        // Follow the finger directly instead of restarting two springs per sample.
+                        launch {
+                            pill.start.snapTo(pos)
+                            pill.end.snapTo(pos)
+                        }
                     }
                 }
                 launch { smoothFrames { pill.lift.animateTo(0f, PillSettle) } }
-                val target = tabAt(x).roundToInt()
-                launch { pill.moveTo(target.toFloat()) }
+                val target = if (dragging) tabAt(x).roundToInt() else pressedTab
                 if (dragging) {
                     haptics.play(HapticCue.TAP)
+                    launch { pill.moveTo(target.toFloat()) }
                     onPick(target)
                 } else {
-                    launch {
+                    settle = launch {
                         delay(TapSettleMs)
                         val lit = selectedIndex()
                         if (lit >= 0 && lit != target) pill.moveTo(lit.toFloat())

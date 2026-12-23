@@ -124,6 +124,7 @@ internal fun IconsSection() {
         ) {
             val art = rememberIconArt()
             Column {
+                AvatarActions()
                 AppIconFamily.entries.forEach { family ->
                     FamilyIcons(
                         family = family,
