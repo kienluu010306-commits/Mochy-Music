@@ -137,6 +137,8 @@ private fun larpItems(): List<SettingsItem> {
 
 @Composable
 private fun generalItems(): List<SettingsItem> {
+    var showGemini by remember { mutableStateOf(false) }
+    if (showGemini) GeminiSettings(onDismiss = { showGemini = false })
     val context = LocalContext.current
     val overlay = LocalZoomOutOverlayState.current
     val haptics = LocalMochyHaptics.current
@@ -151,6 +153,13 @@ private fun generalItems(): List<SettingsItem> {
     }
     return listOf(
         languageItem(),
+        linkItem(
+            key = "Gemini AI",
+            title = stringResource(R.string.gemini_settings),
+            value = stringResource(R.string.gemini_summary),
+            icon = painterResource(R.drawable.sparks),
+            onClick = { showGemini = true },
+        ),
         switchItem(
             key = "Preload mochy",
             title = stringResource(R.string.settings_preload_animations),

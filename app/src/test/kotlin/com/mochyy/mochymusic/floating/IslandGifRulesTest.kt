@@ -9,6 +9,13 @@ class IslandGifRulesTest {
 
     @Test
     fun precedence() {
+        val mood = rules.copy(moodGifs = setOf(moodGif("happy", "c"), moodGif("focus", "a")))
+        check(mood.pick("1", "1", false, "b", "happy") == "b")
+        check(mood.pick("1", "1", false, null, "happy") == "d")
+        check(mood.pick("2", "1", false, null, "focus") == "c")
+        check(mood.pick("2", null, false, null, "happy") == "c")
+        check(mood.pick("2", null, false, null, "sad_rain") == "b")
+        check(mood.copy(gifs = listOf("a", "b")).pick("2", null, false, null, "happy") == "b")
         check(rules.pick("1", "1", false, "b") == "b")
         check(rules.pick("1", "1", false, null) == "d")
         check(rules.pick("2", "1", true, null) == "c")

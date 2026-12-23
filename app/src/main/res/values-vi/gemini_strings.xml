@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gemini_settings">Cài đặt AI (Gemini)</string>
+    <string name="gemini_summary">Dịch lời bài hát và chọn GIF theo tâm trạng</string>
+    <string name="gemini_enable">Bật Gemini</string>
+    <string name="gemini_privacy">Khi bật AI và đã lưu khóa, UIKIE gửi tên bài hát và nghệ sĩ đến Google để nhận biết tâm trạng. Lời bài hát chỉ được gửi khi bạn bấm dịch. Kết quả được lưu trên máy. Google có thể tính phí API.</string>
+    <string name="gemini_show">Hiện</string>
+    <string name="gemini_hide">Ẩn</string>
+    <string name="gemini_delete">Xóa khóa</string>
+    <string name="gemini_model">Model mặc định</string>
+    <string name="gemini_test">Kiểm tra kết nối</string>
+    <string name="gemini_connected">Kết nối thành công. Khóa hợp lệ.</string>
+    <string name="gemini_deleted">Đã xóa khóa và tắt Gemini.</string>
+    <string name="gemini_saved">Đã lưu khóa trên máy</string>
+    <string name="gemini_disabled">Hãy bật Gemini trong Cài đặt AI.</string>
+    <string name="gemini_missing">Hãy lưu khóa API trong Cài đặt AI trước.</string>
+    <string name="gemini_invalid">Yêu cầu bị từ chối. Hãy kiểm tra khóa và quyền dùng model.</string>
+    <string name="gemini_offline">Chưa có kết quả lưu sẵn. Hãy kiểm tra mạng và chế độ ngoại tuyến.</string>
+    <string name="gemini_model_error">Model này không khả dụng. Hãy chọn model khác.</string>
+    <string name="gemini_quota">Đã đạt giới hạn gọi Gemini. Hãy thử lại sau.</string>
+    <string name="gemini_error">Gemini chưa trả về kết quả đầy đủ. Hãy thử lại sau.</string>
+    <string name="gemini_storage_error">Không thể cập nhật khóa an toàn.</string>
+    <string name="gemini_wait">Đang xử lý…</string>
+    <string name="gemini_length">Lời bài hát trống hoặc quá dài để dịch trong một lần.</string>
+    <string name="gemini_translate">Dịch và giải thích lời bài hát</string>
+    <string name="gemini_groups">GIF theo tâm trạng (Gemini)</string>
+    <string name="gemini_collapse">Thu gọn nhóm tâm trạng</string>
+    <string name="gemini_group_hint">Chọn tâm trạng cho GIF đang chọn. Bật Gemini trong Cài đặt AI để dùng. GIF ghim luôn được ưu tiên.</string>
+    <string name="gemini_chill">Đêm thư giãn</string>
+    <string name="gemini_sad">Mưa buồn</string>
+    <string name="gemini_energetic">Sôi động</string>
+    <string name="gemini_focus">Tập trung</string>
+    <string name="gemini_happy">Vui vẻ</string>
+    <string name="gemini_default">Tâm trạng khác</string>
+</resources>

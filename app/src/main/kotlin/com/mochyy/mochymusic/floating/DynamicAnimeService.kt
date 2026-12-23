@@ -94,7 +94,7 @@ class DynamicAnimeService : Service() {
         val offsetYDp: Int?,
     )
 
-    private data class Track(val song: MediaMetadata?, val playlistId: String?)
+    private data class Track(val song: MediaMetadata?, val playlistId: String?, val mood: String? = null)
     private data class Playback(val playing: Boolean, val show: Boolean)
     private data class Content(val track: Track, val rules: IslandGifRules, val uri: String?)
 
@@ -275,8 +275,8 @@ class DynamicAnimeService : Service() {
 
             val track = music.flatMapLatest { service ->
                 if (service == null) flowOf(Track(null, null))
-                else combine(service.currentMediaMetadata, service.activePlaylistIdState) { song, playlist ->
-                    Track(song, playlist)
+                else combine(service.currentMediaMetadata, service.activePlaylistIdState, service.geminiMood.current) { song, playlist, mood ->
+                    Track(song, playlist, mood?.takeIf { it.first == song?.id }?.second)
                 }
             }.distinctUntilChanged()
             val rules = dataStore.data.map { it.islandRules() }.distinctUntilChanged().flowOn(Dispatchers.Default)
@@ -293,7 +293,7 @@ class DynamicAnimeService : Service() {
                 previousNight = dark
                 previousRules = policy
                 if (changed) manual.value = null
-                Content(current, policy, policy.pick(current.song?.id, current.playlistId, dark, overrideUri.takeUnless { changed }))
+                Content(current, policy, policy.pick(current.song?.id, current.playlistId, dark, overrideUri.takeUnless { changed }, current.mood))
             }.distinctUntilChanged()
             val playback = combine(appVisible, screenOn, preview, isMusicPlaying) { foreground, interactive, previewing, playing ->
                 Playback(playing, interactive && (if (foreground) previewing else playing))

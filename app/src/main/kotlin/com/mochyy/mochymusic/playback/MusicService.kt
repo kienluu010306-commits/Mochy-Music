@@ -466,6 +466,7 @@ class MusicService :
     private val isNetworkConnected = MutableStateFlow(false)
     // tracks live playback so background timers rest completely while paused
     private val isPlayingFlow = MutableStateFlow(false)
+    internal val geminiMood = com.mochyy.mochymusic.ai.GeminiMood()
 
     private lateinit var audioQuality: com.mochyy.mochymusic.constants.AudioQuality
 
@@ -1248,6 +1249,7 @@ class MusicService :
             this, database, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, playerFlow, scope,
         ).also { it.start() }
         com.mochyy.mochymusic.floating.DynamicAnimeService.onPlaybackChanged(this, player.isPlaying)
+        geminiMood.observe(applicationContext, scope, currentMediaMetadata, isPlayingFlow)
         if (Build.VERSION.SDK_INT >= 36 && !originIsland) {
             islandLyrics = IslandLyrics(this, CarLyricsSource(database, lyricsHelper), currentMediaMetadata, { player }, scope, screenOnFlow)
                 .also { it.start() }

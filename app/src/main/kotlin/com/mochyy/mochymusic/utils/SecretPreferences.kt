@@ -19,6 +19,7 @@ import com.mochyy.mochymusic.constants.ListenBrainzTokenKey
 import com.mochyy.mochymusic.constants.MonochromePlaybackApiTokenKey
 import com.mochyy.mochymusic.constants.MonochromeTurnstileJwtKey
 import com.mochyy.mochymusic.constants.OpenRouterApiKey
+import com.mochyy.mochymusic.constants.GeminiApiKey
 import com.mochyy.mochymusic.constants.ProxyPasswordKey
 import com.mochyy.mochymusic.constants.TurnstileBypassTokenKey
 import com.mochyy.mochymusic.constants.VisitorDataKey
@@ -97,6 +98,7 @@ class SecretPreferences(private val raw: DataStore<Preferences>) : DataStore<Pre
             LibreFmSessionKey,
             ListenBrainzTokenKey,
             OpenRouterApiKey,
+            GeminiApiKey,
             DeeplApiKey,
             MonochromePlaybackApiTokenKey,
             MonochromeTurnstileJwtKey,
@@ -146,11 +148,18 @@ class SecretPreferences(private val raw: DataStore<Preferences>) : DataStore<Pre
                 if (value == prevPlain && before != null && !SecretVault.needsUpgrade(before)) {
                     out[key] = before
                 } else {
-                    out[key] = SecretVault.seal(value, SecretVault.SettingsDomain)
+                    out[key] = sealSetting(key, value)
                     if (value != prevPlain) secretChanged = true
                 }
             }
             return out.toPreferences() to secretChanged
+        }
+
+        private fun sealSetting(key: Preferences.Key<String>, value: String): String {
+            val encrypted = SecretVault.seal(value, SecretVault.SettingsDomain)
+            // The legacy vault can fall back to plaintext when the keystore is unavailable.
+            if (key == GeminiApiKey) check(encrypted != value && SecretVault.isSealed(encrypted))
+            return encrypted
         }
 
         fun seal(plain: Preferences, stored: Preferences): Preferences {
@@ -161,7 +170,7 @@ class SecretPreferences(private val raw: DataStore<Preferences>) : DataStore<Pre
                 out[key] = if (before != null && !SecretVault.needsUpgrade(before) && SecretVault.open(before, SecretVault.SettingsDomain) == value) {
                     before
                 } else {
-                    SecretVault.seal(value, SecretVault.SettingsDomain)
+                    sealSetting(key, value)
                 }
             }
             return out

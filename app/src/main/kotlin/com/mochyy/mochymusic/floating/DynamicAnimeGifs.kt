@@ -8,6 +8,7 @@ import com.mochyy.mochymusic.constants.DynamicAnimeDayKey
 import com.mochyy.mochymusic.constants.DynamicAnimeNightKey
 import com.mochyy.mochymusic.constants.DynamicAnimePinsKey
 import com.mochyy.mochymusic.constants.DynamicAnimeScheduleKey
+import com.mochyy.mochymusic.constants.GeminiMoodGifsKey
 import org.json.JSONArray
 import org.json.JSONException
 
@@ -32,5 +33,6 @@ internal fun Preferences.islandRules(): IslandGifRules {
     return IslandGifRules(
         gifs, dynamicAnimeIndex(gifs), this[DynamicAnimeScheduleKey] == true,
         this[DynamicAnimeDayKey].orEmpty(), this[DynamicAnimeNightKey].orEmpty(), this[DynamicAnimePinsKey].orEmpty(),
+        this[GeminiMoodGifsKey].orEmpty(),
     )
 }

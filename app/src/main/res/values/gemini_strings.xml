@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gemini_settings">AI settings (Gemini)</string>
+    <string name="gemini_summary">Lyrics translation and GIFs by mood</string>
+    <string name="gemini_enable">Enable Gemini</string>
+    <string name="gemini_privacy">With AI on and a key saved, UIKIE sends song titles and artists to Google for mood detection. Lyrics are sent only when you tap Translate. Results stay on this device. API usage may incur charges.</string>
+    <string name="gemini_show">Show</string>
+    <string name="gemini_hide">Hide</string>
+    <string name="gemini_delete">Delete key</string>
+    <string name="gemini_model">Default model</string>
+    <string name="gemini_test">Test connection</string>
+    <string name="gemini_connected">Connected. The key works.</string>
+    <string name="gemini_deleted">Key deleted. Gemini is off.</string>
+    <string name="gemini_saved">Key saved on this device</string>
+    <string name="gemini_disabled">Enable Gemini in AI settings.</string>
+    <string name="gemini_missing">Save your API key in AI settings first.</string>
+    <string name="gemini_invalid">Request rejected. Check the key and model access.</string>
+    <string name="gemini_offline">No cached result. Check your connection and offline mode.</string>
+    <string name="gemini_model_error">This model is unavailable. Choose another model.</string>
+    <string name="gemini_quota">Gemini quota reached. Try again later.</string>
+    <string name="gemini_error">Gemini did not return a complete result. Please try again later.</string>
+    <string name="gemini_storage_error">Could not securely update the key.</string>
+    <string name="gemini_wait">Please wait…</string>
+    <string name="gemini_length">Lyrics are empty or too long for one request.</string>
+    <string name="gemini_translate">Translate and explain lyrics</string>
+    <string name="gemini_groups">GIFs by mood (Gemini)</string>
+    <string name="gemini_collapse">Hide mood groups</string>
+    <string name="gemini_group_hint">Choose moods for the selected GIF. Enable Gemini in AI settings. Pinned GIFs take priority.</string>
+    <string name="gemini_chill">Relaxing night</string>
+    <string name="gemini_sad">Rainy and sad</string>
+    <string name="gemini_energetic">Energetic</string>
+    <string name="gemini_focus">Focus</string>
+    <string name="gemini_happy">Happy</string>
+    <string name="gemini_default">Other moods</string>
+</resources>

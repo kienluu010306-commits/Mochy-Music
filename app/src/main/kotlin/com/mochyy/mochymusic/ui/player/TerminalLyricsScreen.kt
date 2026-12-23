@@ -190,6 +190,9 @@ internal fun TerminalLyricsScreen(
         Spacer(Modifier.height(8.dp))
 
         // terminal body frame
+        if (lyricsEntity?.id == mediaMetadata?.id) {
+            GeminiLyricsButton(mediaMetadata, lines, Modifier.align(Alignment.CenterHorizontally))
+        }
         Box(
             modifier = Modifier
                 .weight(1f)

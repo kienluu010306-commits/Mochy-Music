@@ -63,6 +63,9 @@ import com.mochyy.mochymusic.constants.DynamicAnimeDayKey
 import com.mochyy.mochymusic.constants.DynamicAnimeNightKey
 import com.mochyy.mochymusic.constants.DynamicAnimeScheduleKey
 import com.mochyy.mochymusic.constants.DynamicAnimePinsKey
+import com.mochyy.mochymusic.constants.GeminiMoodGifsKey
+import com.mochyy.mochymusic.ai.GeminiClient
+import com.mochyy.mochymusic.floating.moodGif
 import com.mochyy.mochymusic.constants.DynamicAnimeLyricsKey
 import com.mochyy.mochymusic.constants.DynamicAnimeAutoPositionKey
 import com.mochyy.mochymusic.constants.DynamicAnimeEnabledKey
@@ -270,6 +273,8 @@ internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
                                             prefs[DynamicAnimeNightKey] = prefs[DynamicAnimeNightKey].orEmpty() - gif
                                             prefs[DynamicAnimePinsKey] = prefs[DynamicAnimePinsKey].orEmpty()
                                                 .filterNot { it.substringAfterLast('\n') == gif }.toSet()
+                                            prefs[GeminiMoodGifsKey] = prefs[GeminiMoodGifsKey].orEmpty()
+                                                .filterNot { it.substringAfterLast('\n') == gif }.toSet()
                                             // Preserve the legacy key for older app versions without reviving a deleted GIF.
                                             if (prefs[DynamicAnimeGifUriKey] == gif) {
                                                 prefs[DynamicAnimeGifUriKey] = remaining.firstOrNull().orEmpty()
@@ -389,6 +394,28 @@ private fun GifAssignments(selected: String?, edit: ((MutablePreferences) -> Uni
                 }
             },
         )
+    }
+
+    var showMoods by remember { mutableStateOf(false) }
+    TextButton(onClick = { showMoods = !showMoods }) {
+        Text(stringResource(if (showMoods) R.string.gemini_collapse else R.string.gemini_groups))
+    }
+    if (showMoods) {
+        Text(stringResource(R.string.gemini_group_hint))
+        val groups by rememberPreference(GeminiMoodGifsKey, emptySet())
+        GeminiClient.moods.forEach { (mood, label) ->
+            val entry = moodGif(mood, uri)
+            LabToggleRow(
+                title = stringResource(label),
+                checked = entry in groups,
+                onCheckedChange = { checked ->
+                    edit { prefs ->
+                        val old = prefs[GeminiMoodGifsKey].orEmpty()
+                        prefs[GeminiMoodGifsKey] = if (checked) old + entry else old - entry
+                    }
+                },
+            )
+        }
     }
 
     fun pin(key: String?, active: Boolean) {

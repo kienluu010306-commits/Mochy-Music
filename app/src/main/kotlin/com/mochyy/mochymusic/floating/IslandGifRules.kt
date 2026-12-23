@@ -15,6 +15,7 @@ internal fun ZonedDateTime.nextIslandChange(): ZonedDateTime {
 // Pins use stable IDs and URIs, so deleting or reordering a GIF cannot redirect a pin.
 internal fun songPin(id: String) = "song:" + id
 internal fun playlistPin(id: String) = "playlist:" + id
+internal fun moodGif(mood: String, uri: String) = mood + '\n' + uri
 internal fun Set<String>.pinnedTo(key: String): String? =
     firstOrNull { it.substringBeforeLast('\n') == key }?.substringAfterLast('\n')
 
@@ -30,12 +31,17 @@ internal data class IslandGifRules(
     val day: Set<String>,
     val night: Set<String>,
     val pins: Set<String>,
+    val moodGifs: Set<String> = emptySet(),
 ) {
-    fun pick(song: String?, playlist: String?, atNight: Boolean, manual: String?): String? {
+    fun pick(song: String?, playlist: String?, atNight: Boolean, manual: String?, mood: String? = null): String? {
         if (gifs.isEmpty()) return null
         if (manual != null && manual in gifs) return manual
         song?.let { pins.pinnedTo(songPin(it)) }?.takeIf { it in gifs }?.let { return it }
         playlist?.let { pins.pinnedTo(playlistPin(it)) }?.takeIf { it in gifs }?.let { return it }
+        if (mood != null && moodGifs.isNotEmpty()) {
+            val matching = gifs.filter { moodGif(mood, it) in moodGifs }
+            if (matching.isNotEmpty()) return matching[Math.floorMod(song?.hashCode() ?: index, matching.size)]
+        }
         if (scheduled) {
             val group = if (atNight) night else day
             val candidates = gifs.filter { it in group }

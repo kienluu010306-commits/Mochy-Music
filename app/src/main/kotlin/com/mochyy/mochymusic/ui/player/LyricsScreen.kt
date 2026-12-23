@@ -568,6 +568,7 @@ fun LyricsScreen(
             // no menu button up here, on the lyrics page the options button takes the chevron's slot next to the seek bar within reach of the thumb
         }
 
+        GeminiLyricsButton(mediaMetadata, lines, Modifier.align(Alignment.CenterHorizontally))
         val listPadding = remember { LyricsListPadding() }
         Box(
             modifier = Modifier

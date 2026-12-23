@@ -4,6 +4,7 @@ import com.mochyy.mochymusic.backup.WebDavCloud
 import com.mochyy.mochymusic.cast.CastMediaProxy
 import com.mochyy.mochymusic.constants.DiscordLoginStateKey
 import com.mochyy.mochymusic.constants.DiscordLoginVerifierKey
+import com.mochyy.mochymusic.constants.GeminiApiKey
 import com.mochyy.mochymusic.constants.MonochromeTurnstileJwtExpiryKey
 import com.mochyy.mochymusic.constants.MonochromeTurnstileJwtKey
 import com.mochyy.mochymusic.core.updater.ApkVerifier
@@ -253,6 +254,18 @@ class AppSecurityHardeningTest {
         assertFalse(cleaned.contains("AQBSpotifySecretCookieValue123"))
         assertFalse(cleaned.contains("discord_refresh_secret_123"))
         assertFalse(cleaned.contains("MyRegisteredSecretToken999"))
+    }
+
+    @Test
+    fun geminiKeyIsEncryptedAndExcludedFromTransfers() {
+        val sample = java.util.UUID.randomUUID().toString()
+        val plain = androidx.datastore.preferences.core.preferencesOf(GeminiApiKey to sample)
+        val stored = SecretPreferences.seal(plain, androidx.datastore.preferences.core.emptyPreferences())
+        val encrypted = requireNotNull(stored[GeminiApiKey])
+        assertTrue(SecretVault.isSealed(encrypted))
+        assertFalse(encrypted.contains(sample))
+        assertEquals(sample, SecretVault.open(encrypted, SecretVault.SettingsDomain))
+        assertTrue(GeminiApiKey.name in TransferArchive.LoginKeys)
     }
 
     @Test
