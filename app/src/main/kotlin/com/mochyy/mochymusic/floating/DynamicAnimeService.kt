@@ -23,9 +23,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
-import android.view.GestureDetector
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -55,11 +53,11 @@ import com.mochyy.mochymusic.constants.DynamicAnimeAutoPositionKey
 import com.mochyy.mochymusic.constants.DynamicAnimeEnabledKey
 import com.mochyy.mochymusic.constants.DynamicAnimeCurrentIndexKey
 import com.mochyy.mochymusic.constants.DynamicAnimeHeightKey
+import com.mochyy.mochymusic.constants.DynamicAnimeLyricsKey
 import com.mochyy.mochymusic.constants.DynamicAnimeWidthKey
 import com.mochyy.mochymusic.constants.DynamicAnimeOffsetYKey
 import com.mochyy.mochymusic.models.MediaMetadata
 import com.mochyy.mochymusic.playback.MusicService
-import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.PreferencesCache
 import com.mochyy.mochymusic.utils.dataStore
 import kotlinx.coroutines.CoroutineScope
@@ -70,9 +68,13 @@ import java.io.IOException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
+import java.time.Duration
+import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -86,13 +88,19 @@ class DynamicAnimeService : Service() {
 
     private data class AnimeSettings(
         val enabled: Boolean,
-        val gifUri: String?,
+        val lyrics: Boolean,
         val widthDp: Int,
         val heightDp: Int,
         val offsetYDp: Int?,
     )
 
+    private data class Track(val song: MediaMetadata?, val playlistId: String?)
+    private data class Playback(val playing: Boolean, val show: Boolean)
+    private data class Content(val track: Track, val rules: IslandGifRules, val uri: String?)
+
     private data class DisplayState(
+        val content: Content,
+        val minimized: Boolean,
         val settings: AnimeSettings,
         val playing: Boolean,
         val show: Boolean,
@@ -109,6 +117,14 @@ class DynamicAnimeService : Service() {
     private var coverView: ImageView? = null
     private var waveView: PlaybackWave? = null
     private var coverJob: Job? = null
+    private var glow: IslandGlow? = null
+    private var gestures: IslandGestures? = null
+    private var lyricLine: IslandLyricLine? = null
+    private var indicator: View? = null
+    private val minimized = MutableStateFlow(false)
+    private val manual = MutableStateFlow<String?>(null)
+    private val night = MutableStateFlow(ZonedDateTime.now().isIslandNight())
+    private var boundaryJob: Job? = null
     private var activeDisplay: DisplayState? = null
     private var gifView: ImageView? = null
     private var outgoingGifView: ImageView? = null
@@ -125,8 +141,15 @@ class DynamicAnimeService : Service() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> screenOn.value = false
-                Intent.ACTION_SCREEN_ON -> screenOn.value = true
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenOn.value = false
+                    hideOverlay()
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    updateClock()
+                    screenOn.value = true
+                }
+                Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> updateClock()
             }
         }
     }
@@ -146,6 +169,8 @@ class DynamicAnimeService : Service() {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
             ContextCompat.registerReceiver(
                 this,
@@ -163,6 +188,7 @@ class DynamicAnimeService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Always satisfy the Android O+ startForegroundService contract before stopping or returning.
+        if (intent?.action == ActionRestore) minimized.value = false
         val startedForeground = startAsForeground()
         if (intent?.action == ActionStop || !startedForeground) {
             removeOverlay()
@@ -215,6 +241,20 @@ class DynamicAnimeService : Service() {
         stopSelf()
     }
 
+    // No periodic time checks. Only a visible scheduled pill needs a wake-up at 06:00 or 22:00.
+    private fun updateClock() {
+        boundaryJob?.cancel()
+        boundaryJob = null
+        val now = ZonedDateTime.now()
+        night.value = now.isIslandNight()
+        if (activeDisplay?.content?.rules?.scheduled != true || minimized.value) return
+        boundaryJob = scope.launch {
+            delay(Duration.between(now, now.nextIslandChange()).toMillis().coerceAtLeast(1L))
+            updateClock()
+        }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun startWatching() {
         if (watchJob != null) return
         watchJob = scope.launch {
@@ -222,10 +262,9 @@ class DynamicAnimeService : Service() {
             withContext(Dispatchers.IO) { PreferencesCache.current(dataStore) }
             val settingsFlow = snapshotFlow { PreferencesCache.snapshot.value }
                 .map { prefs ->
-                    val gifs = prefs.dynamicAnimeGifs()
                     AnimeSettings(
                         enabled = prefs[DynamicAnimeEnabledKey] ?: false,
-                        gifUri = gifs.getOrNull(prefs.dynamicAnimeIndex(gifs)),
+                        lyrics = prefs[DynamicAnimeLyricsKey] == true,
                         widthDp = (prefs[DynamicAnimeWidthKey] ?: PillWidthDp).coerceIn(WidthRange),
                         heightDp = (prefs[DynamicAnimeHeightKey] ?: PillHeightDp).coerceIn(HeightRange),
                         offsetYDp = if (prefs[DynamicAnimeAutoPositionKey] != false) null else
@@ -234,16 +273,40 @@ class DynamicAnimeService : Service() {
                 }
                 .distinctUntilChanged()
 
-            combine(settingsFlow, isMusicPlaying, appVisible, screenOn, preview) { settings, playing, visible, interactive, previewing ->
-                val show = interactive && (if (visible) previewing else playing)
-                DisplayState(settings, playing, show)
+            val track = music.flatMapLatest { service ->
+                if (service == null) flowOf(Track(null, null))
+                else combine(service.currentMediaMetadata, service.activePlaylistIdState) { song, playlist ->
+                    Track(song, playlist)
+                }
+            }.distinctUntilChanged()
+            val rules = dataStore.data.map { it.islandRules() }.distinctUntilChanged().flowOn(Dispatchers.Default)
+            var previousTrack: Track? = null
+            var previousNight = night.value
+            var previousRules: IslandGifRules? = null
+            val content = combine(track, rules, night, manual) { current, policy, dark, overrideUri ->
+                // A double tap overrides even a pin, but only until the next track, schedule or rule change.
+                val changed = previousTrack?.song?.id != current.song?.id ||
+                    previousTrack?.playlistId != current.playlistId ||
+                    (policy.scheduled && previousNight != dark) ||
+                    previousRules?.copy(index = policy.index) != policy
+                previousTrack = current
+                previousNight = dark
+                previousRules = policy
+                if (changed) manual.value = null
+                Content(current, policy, policy.pick(current.song?.id, current.playlistId, dark, overrideUri.takeUnless { changed }))
+            }.distinctUntilChanged()
+            val playback = combine(appVisible, screenOn, preview, isMusicPlaying) { foreground, interactive, previewing, playing ->
+                Playback(playing, interactive && (if (foreground) previewing else playing))
+            }
+            combine(settingsFlow, content, playback, minimized) { settings, media, current, small ->
+                DisplayState(media, small, settings, current.playing, current.show)
             }.distinctUntilChanged().collect { state ->
                 if (!state.settings.enabled) {
                     removeOverlay()
                     stopForegroundAndSelf()
                     return@collect
                 }
-                if (state.show && Settings.canDrawOverlays(this@DynamicAnimeService)) {
+                if (state.show && screenOn.value && Settings.canDrawOverlays(this@DynamicAnimeService)) {
                     showOrUpdateOverlay(state)
                 } else {
                     hideOverlay()
@@ -256,7 +319,9 @@ class DynamicAnimeService : Service() {
         super.onConfigurationChanged(newConfig)
         val view = overlayView ?: return
         val params = layoutParams ?: return
-        if (view.parent != null) positionOverlay(view, params, activeDisplay?.settings ?: return)
+        val state = activeDisplay ?: return
+        positionOverlay(view, params, state.settings)
+        if (state.minimized) showIndicator(params) else lyricLine?.position(params)
     }
 
     private fun positionOverlay(view: View, params: WindowManager.LayoutParams, settings: AnimeSettings) {
@@ -304,35 +369,62 @@ class DynamicAnimeService : Service() {
         val wm = windowManager ?: return
         val settings = state.settings
         val playing = state.playing
-        val gifUri = settings.gifUri
+        val gifUri = state.content.uri
         val params = layoutParams ?: buildLayoutParams().also { layoutParams = it }
         val view = overlayView ?: buildOverlayView().also { overlayView = it }
-        positionOverlay(view, params, settings)
+        val previous = activeDisplay
+        if (previous?.settings != settings) positionOverlay(view, params, settings)
+        if (state.minimized) {
+            if (previous?.minimized != true) hideOverlay()
+            activeDisplay = state
+            showIndicator(params)
+            return
+        }
+        hideIndicator()
         if (view.parent == null) {
             val added = runCatching { wm.addView(view, params) }
                 .onFailure { Timber.tag(LogTag).w(it, "Failed to add Dynamic Island overlay view") }
                 .isSuccess
             if (!added) return
         }
-        // A drag only changes the window geometry. Leave media and animations untouched.
-        val previous = activeDisplay
         activeDisplay = state
-        if (previous != null && previous.playing == playing && previous.settings.gifUri == gifUri) return
-        if (playing) {
-            waveView?.start()
-            if (coverJob == null) observeCover()
-        } else {
+        val resumed = previous == null || previous.minimized || previous.playing != playing
+        if (resumed || previous?.content?.rules?.scheduled != state.content.rules.scheduled) updateClock()
+        val song = state.content.track.song
+        val changedSong = previous?.content?.track?.song?.id != song?.id
+        if (playing) waveView?.start() else {
             waveView?.stop()
             finishGifTransition()
             stopAnimation()
-            coverJob?.cancel()
-            coverJob = null
-            if (coverView?.drawable == null) {
-                coverView?.setImageResource(R.drawable.music_note)
-                coverView?.setColorFilter(Color.WHITE)
-            }
+            glow?.stop()
         }
 
+        if (resumed || previous?.content?.track?.song?.thumbnailUrl != song?.thumbnailUrl) {
+            coverJob?.cancel()
+            val image = coverView ?: return
+            val border = glow ?: return
+            coverJob = scope.launch {
+                try {
+                    showIslandCover(image, border, song?.thumbnailUrl, playing)
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    border.colorTo(Color.WHITE, false)
+                    Timber.tag(LogTag).w(error, "Could not load Dynamic Island artwork")
+                }
+            }
+        }
+        if (playing && settings.lyrics && song != null) {
+            val service = music.value
+            if (service != null) {
+                val line = lyricLine ?: IslandLyricLine(this, wm, buildLayoutParams()).also { lyricLine = it }
+                line.position(params)
+                if (resumed || changedSong || previous?.settings?.lyrics != true) line.follow(scope, service, song)
+            }
+        } else lyricLine?.stop()
+
+        // A slider change only resizes the view; the GIF decoder is kept.
+        if (!resumed && previous?.content?.uri == gifUri) return
         when {
             gifUri != null && gifUri == loadingUri -> return
             gifUri == null -> {
@@ -355,6 +447,12 @@ class DynamicAnimeService : Service() {
     // Stops GIF animation and detaches the pill while keeping the decoded drawable cached for quick resume.
     private fun hideOverlay() {
         activeDisplay = null
+        boundaryJob?.cancel()
+        boundaryJob = null
+        hideIndicator()
+        gestures?.cancel()
+        lyricLine?.stop()
+        glow?.stop()
         waveView?.stop()
         coverJob?.cancel()
         coverJob = null
@@ -375,6 +473,9 @@ class DynamicAnimeService : Service() {
         overlayView = null
         coverView = null
         waveView = null
+        gestures = null
+        glow = null
+        lyricLine = null
         gifView = null
         outgoingGifView = null
         layoutParams = null
@@ -411,7 +512,7 @@ class DynamicAnimeService : Service() {
                 .crossfade(false)
                 .allowHardware(false)
                 .build()
-            val result = imageLoader.execute(request)
+            val result = withContext(Dispatchers.IO) { imageLoader.execute(request) }
             ensureActive()
             loadingUri = null
             if (result is SuccessResult) {
@@ -448,13 +549,14 @@ class DynamicAnimeService : Service() {
     }
 
     private fun selectNextGif() {
-        scope.launch {
+        val content = activeDisplay?.content ?: return
+        val next = content.rules.next(manual.value ?: content.uri) ?: return
+        manual.value = next
+        scope.launch(Dispatchers.IO) {
             try {
                 dataStore.edit { prefs ->
-                    val gifs = prefs.dynamicAnimeGifs()
-                    if (gifs.size >= 2) {
-                        prefs[DynamicAnimeCurrentIndexKey] = (prefs.dynamicAnimeIndex(gifs) + 1) % gifs.size
-                    }
+                    val index = prefs.dynamicAnimeGifs().indexOf(next)
+                    if (index >= 0) prefs[DynamicAnimeCurrentIndexKey] = index
                 }
             } catch (error: IOException) {
                 Timber.tag(LogTag).w(error, "Could not save Dynamic Island GIF index")
@@ -462,29 +564,51 @@ class DynamicAnimeService : Service() {
         }
     }
 
-    private fun observeCover() {
-        val image = coverView ?: return
-        val metadata = playingMetadata ?: return
-        coverJob = scope.launch {
-            metadata.map { it?.thumbnailUrl }.distinctUntilChanged().collectLatest { url ->
-                image.setImageResource(R.drawable.music_note)
-                image.setColorFilter(Color.WHITE)
-                if (url.isNullOrBlank()) return@collectLatest
-                val size = dp(HeightRange.last) * 7 / 10
-                val request = ImageRequest.Builder(this@DynamicAnimeService)
-                    .data(url.resize(size, size))
-                    .size(size, size)
-                    .scale(Scale.FILL)
-                    .crossfade(false)
-                    .build()
-                val result = imageLoader.execute(request)
-                ensureActive()
-                if (result is SuccessResult) {
-                    image.clearColorFilter()
-                    image.setImageDrawable(result.image.asDrawable(resources))
-                }
-            }
+    private fun skip(next: Boolean) {
+        val service = music.value ?: return
+        val cast = service.castConnectionHandler
+        if (cast?.isCasting?.value == true) {
+            if (next) cast.skipToNext() else cast.skipToPrevious()
+        } else if (next) {
+            service.transport.skipNext()
+        } else if (service.player.hasPreviousMediaItem()) {
+            service.transport.jumpTo { service.player.previousMediaItemIndex }
         }
+    }
+
+    private fun minimize(value: Boolean) {
+        minimized.value = value
+        startAsForeground()
+    }
+
+    private fun showIndicator(pill: WindowManager.LayoutParams) {
+        val wm = windowManager ?: return
+        val marker = indicator ?: FrameLayout(this).apply {
+            contentDescription = getString(R.string.island_restore)
+            addView(View(context).apply {
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(3).toFloat()
+                    setColor(0xFFA4D7FF.toInt())
+                    setStroke(dp(1), Color.BLACK)
+                }
+            }, FrameLayout.LayoutParams(dp(18), dp(6), Gravity.CENTER))
+            setOnClickListener { minimize(false) }
+        }.also { indicator = it }
+        val params = buildLayoutParams().apply {
+            width = dp(28)
+            height = dp(16)
+            x = pill.x
+            y = pill.y + pill.height
+        }
+        runCatching {
+            if (marker.parent == null) wm.addView(marker, params) else wm.updateViewLayout(marker, params)
+        }.onFailure { Timber.tag(LogTag).w(it, "Could not show restore handle") }
+    }
+
+    private fun hideIndicator() {
+        val marker = indicator ?: return
+        if (marker.parent != null) runCatching { windowManager?.removeViewImmediate(marker) }
+        indicator = null
     }
 
     private fun buildLayoutParams(): WindowManager.LayoutParams {
@@ -524,19 +648,8 @@ class DynamicAnimeService : Service() {
             contentDescription = getString(R.string.dynamic_anime_title)
             setOnClickListener { openApp() }
         }
-        val taps = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: MotionEvent): Boolean = true
-            override fun onSingleTapConfirmed(e: MotionEvent): Boolean = pill.performClick()
-
-            override fun onDoubleTap(e: MotionEvent): Boolean {
-                selectNextGif()
-                return true
-            }
-        })
-        pill.setOnTouchListener { _, event ->
-            taps.onTouchEvent(event)
-            true
-        }
+        gestures = IslandGestures(pill, ::selectNextGif, ::skip) { minimize(true) }
+        pill.setOnTouchListener(gestures)
 
         repeat(2) { layer ->
             val image = ImageView(this).apply {
@@ -572,6 +685,7 @@ class DynamicAnimeService : Service() {
         val wave = PlaybackWave(this)
         waveView = wave
         pill.addView(wave)
+        glow = IslandGlow(this, wave::tint).also { pill.addView(it) }
         return pill
     }
 
@@ -604,6 +718,16 @@ class DynamicAnimeService : Service() {
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .apply {
+                if (minimized.value) {
+                    val restore = PendingIntent.getService(
+                        this@DynamicAnimeService, 1,
+                        Intent(this@DynamicAnimeService, DynamicAnimeService::class.java).setAction(ActionRestore),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+                    addAction(R.drawable.music_note, getString(R.string.island_restore), restore)
+                }
+            }
             .build()
     }
 
@@ -613,6 +737,7 @@ class DynamicAnimeService : Service() {
         private const val LogTag = "DynamicAnime"
         private const val ChannelId = "dynamic_anime_island"
         private const val NotificationId = 4_722
+        private const val ActionRestore = "com.mochyy.mochymusic.floating.RESTORE_ISLAND"
         private const val ActionStop = "com.mochyy.mochymusic.floating.DYNAMIC_ANIME_STOP"
 
         const val MinOffsetYDp = 0
@@ -630,7 +755,7 @@ class DynamicAnimeService : Service() {
             preview.value = active
         }
 
-        private var playingMetadata: StateFlow<MediaMetadata?>? = null
+        private val music = MutableStateFlow<MusicService?>(null)
 
         val isMusicPlaying = MutableStateFlow(false)
 
@@ -646,7 +771,7 @@ class DynamicAnimeService : Service() {
         }
 
         fun onPlaybackChanged(context: MusicService, playing: Boolean) {
-            playingMetadata = if (playing) context.currentMediaMetadata else null
+            music.value = context
             isMusicPlaying.value = playing
             if (!playing) return
             if (!Settings.canDrawOverlays(context)) return
@@ -655,7 +780,7 @@ class DynamicAnimeService : Service() {
         }
 
         fun onMusicServiceDestroyed() {
-            playingMetadata = null
+            music.value = null
             isMusicPlaying.value = false
         }
     }
@@ -669,6 +794,12 @@ private class PlaybackWave(context: Context) : View(context) {
     }
     private var running = false
     private val tick = Runnable { invalidate() }
+
+    fun tint(color: Int) {
+        if (paint.color == color) return
+        paint.color = color
+        invalidate()
+    }
 
     fun start() {
         if (running) return

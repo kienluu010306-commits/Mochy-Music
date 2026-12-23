@@ -56,7 +56,14 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mochyy.mochymusic.LocalDatabase
+import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.constants.DynamicAnimeDayKey
+import com.mochyy.mochymusic.constants.DynamicAnimeNightKey
+import com.mochyy.mochymusic.constants.DynamicAnimeScheduleKey
+import com.mochyy.mochymusic.constants.DynamicAnimePinsKey
+import com.mochyy.mochymusic.constants.DynamicAnimeLyricsKey
 import com.mochyy.mochymusic.constants.DynamicAnimeAutoPositionKey
 import com.mochyy.mochymusic.constants.DynamicAnimeEnabledKey
 import com.mochyy.mochymusic.constants.DynamicAnimeCurrentIndexKey
@@ -68,6 +75,10 @@ import com.mochyy.mochymusic.constants.DynamicAnimeOffsetYKey
 import com.mochyy.mochymusic.floating.DynamicAnimeService
 import com.mochyy.mochymusic.floating.dynamicAnimeGifs
 import com.mochyy.mochymusic.floating.dynamicAnimeIndex
+import com.mochyy.mochymusic.floating.pinnedTo
+import com.mochyy.mochymusic.floating.playlistPin
+import com.mochyy.mochymusic.floating.songPin
+import com.mochyy.mochymusic.floating.withPin
 import com.mochyy.mochymusic.ui.screens.audiolab.LabCard
 import com.mochyy.mochymusic.ui.screens.audiolab.LabToggleRow
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
@@ -255,6 +266,10 @@ internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
                                             val nextIndex = if (removedIndex < oldIndex) oldIndex - 1 else oldIndex
                                             prefs[DynamicAnimeGifListKey] = JSONArray(remaining).toString()
                                             prefs[DynamicAnimeCurrentIndexKey] = nextIndex.coerceAtMost(remaining.lastIndex).coerceAtLeast(0)
+                                            prefs[DynamicAnimeDayKey] = prefs[DynamicAnimeDayKey].orEmpty() - gif
+                                            prefs[DynamicAnimeNightKey] = prefs[DynamicAnimeNightKey].orEmpty() - gif
+                                            prefs[DynamicAnimePinsKey] = prefs[DynamicAnimePinsKey].orEmpty()
+                                                .filterNot { it.substringAfterLast('\n') == gif }.toSet()
                                             // Preserve the legacy key for older app versions without reviving a deleted GIF.
                                             if (prefs[DynamicAnimeGifUriKey] == gif) {
                                                 prefs[DynamicAnimeGifUriKey] = remaining.firstOrNull().orEmpty()
@@ -274,6 +289,7 @@ internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
                         }
                     }
                 }
+                GifAssignments(selectedGif, ::updateGifs)
                 if (gifs.size >= 2) Text(
                     text = stringResource(R.string.dynamic_anime_double_tap),
                     fontSize = 12.sp,
@@ -291,6 +307,19 @@ internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
                 checked = preview,
                 onCheckedChange = { preview = it },
                 enabled = enabled,
+            )
+            val (lyrics, setLyrics) = rememberPreference(DynamicAnimeLyricsKey, false)
+            LabToggleRow(
+                title = stringResource(R.string.island_synced_line),
+                checked = lyrics,
+                onCheckedChange = setLyrics,
+                enabled = enabled,
+            )
+            Text(
+                text = stringResource(R.string.island_gestures),
+                color = Color.White.copy(alpha = 0.75f),
+                fontSize = 12.sp,
+                modifier = Modifier.padding(vertical = 8.dp),
             )
             LabToggleRow(
                 title = stringResource(R.string.dynamic_anime_auto_position),
@@ -315,6 +344,73 @@ internal fun DynamicAnimeSection(modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+@Composable
+private fun GifAssignments(selected: String?, edit: ((MutablePreferences) -> Unit) -> Unit) {
+    val uri = selected ?: return
+    val (schedule, setSchedule) = rememberPreference(DynamicAnimeScheduleKey, false)
+    val pins by rememberPreference(DynamicAnimePinsKey, emptySet())
+    val player = LocalPlayerConnection.current
+    val song = player?.mediaMetadata?.collectAsStateWithLifecycle()?.value
+    val playlist = player?.activePlaylistId?.collectAsStateWithLifecycle()?.value
+    val database = LocalDatabase.current
+    val playlistName = playlist?.let { id ->
+        remember(database, id) { database.playlist(id).map { it?.title }.distinctUntilChanged() }
+            .collectAsStateWithLifecycle(initialValue = null).value
+    }
+
+    LabToggleRow(
+        title = stringResource(R.string.island_schedule),
+        subtitle = stringResource(R.string.island_schedule_hint),
+        checked = schedule,
+        onCheckedChange = setSchedule,
+    )
+    if (schedule) {
+        val day by rememberPreference(DynamicAnimeDayKey, emptySet())
+        val night by rememberPreference(DynamicAnimeNightKey, emptySet())
+        LabToggleRow(
+            title = stringResource(R.string.island_day),
+            checked = uri in day,
+            onCheckedChange = { checked ->
+                edit { prefs ->
+                    val old = prefs[DynamicAnimeDayKey].orEmpty()
+                    prefs[DynamicAnimeDayKey] = if (checked) old + uri else old - uri
+                }
+            },
+        )
+        LabToggleRow(
+            title = stringResource(R.string.island_night),
+            checked = uri in night,
+            onCheckedChange = { checked ->
+                edit { prefs ->
+                    val old = prefs[DynamicAnimeNightKey].orEmpty()
+                    prefs[DynamicAnimeNightKey] = if (checked) old + uri else old - uri
+                }
+            },
+        )
+    }
+
+    fun pin(key: String?, active: Boolean) {
+        if (key == null) return
+        edit { it[DynamicAnimePinsKey] = it[DynamicAnimePinsKey].orEmpty().withPin(key, uri.takeIf { active }) }
+    }
+    val trackKey = song?.id?.let(::songPin)
+    val listKey = playlist?.let(::playlistPin)
+    LabToggleRow(
+        title = stringResource(R.string.island_song_pin),
+        subtitle = song?.title ?: stringResource(R.string.island_play_song),
+        enabled = trackKey != null,
+        checked = trackKey != null && pins.pinnedTo(trackKey) == uri,
+        onCheckedChange = { pin(trackKey, it) },
+    )
+    LabToggleRow(
+        title = stringResource(R.string.island_playlist_pin),
+        subtitle = playlistName ?: playlist ?: stringResource(R.string.island_play_playlist),
+        enabled = listKey != null,
+        checked = listKey != null && pins.pinnedTo(listKey) == uri,
+        onCheckedChange = { pin(listKey, it) },
+    )
 }
 
 @Composable

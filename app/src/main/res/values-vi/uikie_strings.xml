@@ -272,4 +272,15 @@
     <string name="dynamic_anime_offset_y">Vị trí dọc (Y)</string>
     <string name="dynamic_anime_dp">%1$d dp</string>
     <string name="dynamic_anime_clear_gif">Xóa ảnh GIF</string>
+    <string name="island_schedule">Đổi GIF theo giờ</string>
+    <string name="island_schedule_hint">Chọn GIF ở trên để gán. Ưu tiên bài hát, rồi đến danh sách phát và khung giờ. Nhóm trống sẽ dùng GIF đã chọn.</string>
+    <string name="island_day">Nhóm ban ngày · 06:00–22:00</string>
+    <string name="island_night">Nhóm ban đêm · 22:00–06:00</string>
+    <string name="island_song_pin">Ghim GIF đã chọn cho bài này</string>
+    <string name="island_playlist_pin">Ghim GIF cho danh sách đang phát</string>
+    <string name="island_play_song">Phát một bài hát để ghim GIF</string>
+    <string name="island_play_playlist">Phát nhạc từ một danh sách trong thư viện</string>
+    <string name="island_synced_line">Một dòng lời đồng bộ dưới Dynamic Island</string>
+    <string name="island_gestures">Vuốt trái để qua bài, vuốt phải để về bài trước. Giữ 2 giây để thu gọn. Chạm thanh nhỏ hoặc dùng thông báo để mở lại.</string>
+    <string name="island_restore">Mở lại Dynamic Island</string>
 </resources>

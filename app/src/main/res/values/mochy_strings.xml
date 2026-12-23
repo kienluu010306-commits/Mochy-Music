@@ -1355,4 +1355,15 @@
     <string name="dynamic_anime_offset_y">Vertical position (Y)</string>
     <string name="dynamic_anime_dp">%1$ddp</string>
     <string name="dynamic_anime_clear_gif">Clear GIF</string>
+    <string name="island_schedule">GIF schedule</string>
+    <string name="island_schedule_hint">Select a GIF above to assign it. Song pins take priority over playlist pins, then the schedule. Empty groups use the selected GIF.</string>
+    <string name="island_day">Day group · 06:00–22:00</string>
+    <string name="island_night">Night group · 22:00–06:00</string>
+    <string name="island_song_pin">Pin selected GIF to this song</string>
+    <string name="island_playlist_pin">Pin selected GIF to this playlist</string>
+    <string name="island_play_song">Play a song to assign a GIF</string>
+    <string name="island_play_playlist">Start playback from a library playlist</string>
+    <string name="island_synced_line">One synced lyric line under the island</string>
+    <string name="island_gestures">Swipe left for next, right for previous. Hold for 2 seconds to minimize. Tap the small bar or use the notification to restore.</string>
+    <string name="island_restore">Restore Dynamic Island</string>
 </resources>

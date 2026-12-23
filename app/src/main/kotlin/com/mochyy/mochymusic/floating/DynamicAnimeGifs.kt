@@ -4,6 +4,10 @@ import androidx.datastore.preferences.core.Preferences
 import com.mochyy.mochymusic.constants.DynamicAnimeCurrentIndexKey
 import com.mochyy.mochymusic.constants.DynamicAnimeGifListKey
 import com.mochyy.mochymusic.constants.DynamicAnimeGifUriKey
+import com.mochyy.mochymusic.constants.DynamicAnimeDayKey
+import com.mochyy.mochymusic.constants.DynamicAnimeNightKey
+import com.mochyy.mochymusic.constants.DynamicAnimePinsKey
+import com.mochyy.mochymusic.constants.DynamicAnimeScheduleKey
 import org.json.JSONArray
 import org.json.JSONException
 
@@ -22,3 +26,11 @@ internal fun Preferences.dynamicAnimeGifs(): List<String> {
 
 internal fun Preferences.dynamicAnimeIndex(gifs: List<String>): Int =
     (this[DynamicAnimeCurrentIndexKey] ?: 0).takeIf { it in gifs.indices } ?: 0
+
+internal fun Preferences.islandRules(): IslandGifRules {
+    val gifs = dynamicAnimeGifs()
+    return IslandGifRules(
+        gifs, dynamicAnimeIndex(gifs), this[DynamicAnimeScheduleKey] == true,
+        this[DynamicAnimeDayKey].orEmpty(), this[DynamicAnimeNightKey].orEmpty(), this[DynamicAnimePinsKey].orEmpty(),
+    )
+}
